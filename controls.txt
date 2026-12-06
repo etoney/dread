@@ -15,9 +15,11 @@ Tip: double-click a value readout under a knob to type an exact number
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      Loads one of the 42 factory sounds, or one of your own saved presets
+      Loads one of the 46 factory sounds, or one of your own saved presets
       (listed under USER PRESETS). Each preset resets every knob to its
-      default first, then applies its own settings.
+      default first, then applies its own settings. Factory presets leave
+      your STEP SEQUENCER pattern alone, except the STEP SEQUENCER presets,
+      which bring their own pattern.
 
       Init (Clean)       Unease             Basement Hum      Bowed Morgue
       Whispers Behind You Heartbeat Gate    Asylum Pulse      Total Dread
@@ -33,6 +35,11 @@ HEADER
       Throat of Hell     Dying Machine      Glass Specter     Void Breath
       Wraith Wail        Black Mass         Possession Ritual
       Swarm in the Walls
+
+      STEP SEQUENCER (each brings a whole pattern; the sequencer switches on):
+      Shifting Spirits (DRONE lane)   Cursed Melody (PITCH lane)
+      Malfunction (RATCHET, REVERSE, PAN, CHANCE, SWING)
+      Speaking in Tongues (FILTER lane)
 
       "Init (Clean)" is the blank starting point: one plain drone and every
       effect turned off (no TORMENT, Crush, ring mod, distortion, gate,
@@ -286,7 +293,7 @@ MACROS: one knob changes many things at once
 -------------------------------------------------------------------------------
 ROW 4: EFFECTS + STING
 -------------------------------------------------------------------------------
-FX  (in signal order: Ring > Crush > Distortion > Gate > Wobble > Delay > Reverb)
+FX  (in signal order: Ring > Crush > Distortion > Step Sequencer > Wobble > Delay > Reverb)
   RING ........ Amount of ring modulation (clangy, robotic).
   RING HZ ..... Ring-mod speed. ~20-60 Hz = throbbing wobble.
                 Higher = metallic tones.
@@ -314,12 +321,41 @@ STING: jumpscares
   OUTPUT .......... Master volume for the whole plugin.
 
 -------------------------------------------------------------------------------
-ROW 5: GATE + KEYBOARD
+ROW 5: STEP SEQUENCER + KEYBOARD
 -------------------------------------------------------------------------------
-GATE: a rhythmic chopper synced to your song's tempo
-  16 STEPS .... Lit = sound passes. Dark = sound is cut. Click to toggle.
+STEP SEQUENCER: 16 steps synced to your song's tempo (it free-runs at the
+song tempo while the DAW is stopped). Eight LANES run over the same steps;
+click a lane's tab to edit it. A small lit rivet on a tab = that lane is
+programmed. Click or drag across the steps to paint, right-click or
+double-click a step to reset it, CLEAR resets the whole lane. The lit
+outline shows the step that's playing.
+  ON .......... Switches the sequencer on. Off, Torment plays exactly as it
+                always has. (Sessions from before 1.15 that used the gate
+                open with ON already switched on, so they sound the same.)
   RATE MENU ... Step length: 1/8, 1/16, 1/32, 1/16T (triplets).
-  DEPTH ....... How hard dark steps cut. 0 = gate off. 100% = full stutter.
+  DEPTH ....... GATE lane: how hard dark steps cut. 0 = no gate. 100% = full
+                stutter.
+  STEPS ....... Pattern length, 1-16, for every lane (later steps go dim).
+  SWING ....... Delays every second step: 0 = straight, ~67% = triplet feel.
+  The lanes:
+    GATE ...... Lit = sound plays. Dark = sound drops by DEPTH. (This is the
+                original Torment gate.)
+    PAN ....... Drag up = right speaker, down = left. Bounces the sound.
+    FILTER .... A resonant low-pass per step. Drag down to close it for a
+                talking, wah-like sweep. Top = open.
+    PITCH ..... Re-pitches the drone, sub and metal up to 12 semitones up
+                or down per step: a melody out of one held note.
+    DRONE ..... Hands a step to another DRONE TYPE. Click a step to pick from
+                the menu; drag from a step to copy its drone across. Empty
+                steps play the type set on the DRONE plate. The next step's
+                drone starts quietly a step early so it comes in sounding.
+    CHANCE .... How likely each step is to fire. A step that doesn't fire
+                plays as an empty step in every lane. (The same song position
+                always rolls the same way, so bounces are repeatable.)
+    RATCHET ... Retriggers the step 2, 3 or 4 times (s-s-s-stutter).
+    REVERSE ... Lit steps play the moment just before them backwards.
+  The sequencer sits where the gate always was: after Distortion, before
+  Wobble, Delay and Reverb, so echoes and the room ring on between steps.
   TIP: Depth + Crush = heartbeat pulse.
 
 KEYBOARD

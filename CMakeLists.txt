@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Must come BEFORE project(), or CMake ignores them: universal (Apple Silicon + Intel), macOS 11+
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(TORMENT VERSION 1.14.0)
+project(TORMENT VERSION 1.15.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +57,8 @@ add_executable(torment_render_symphony test/render_symphony.cpp)
 add_executable(torment_render_v17 test/render_v17.cpp)
 add_executable(torment_raise_hell_test test/raise_hell_test.cpp)
 add_executable(torment_drone_types_test test/drone_types_test.cpp)
+add_executable(torment_seq_test test/seq_test.cpp)
+target_include_directories(torment_seq_test PRIVATE Source)
 target_include_directories(torment_drone_types_test PRIVATE Source)
 add_executable(torment_render_bells_strings test/render_bells_strings.cpp)
 target_include_directories(torment_render_bells_strings PRIVATE Source)
@@ -82,3 +84,9 @@ target_compile_definitions(TormentPresetDemo PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
     "JucePlugin_VersionString=\"${PROJECT_VERSION}\"")
 target_link_libraries(TormentPresetDemo PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+
+# Renders every factory preset (and optionally a saved session) through the real plugin (old-session checks + demos; not built in CI)
+juce_add_console_app(TormentRenderAll PRODUCT_NAME "TormentRenderAll")
+target_sources(TormentRenderAll PRIVATE test/render_all.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_compile_definitions(TormentRenderAll PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 "JucePlugin_VersionString=\"${PROJECT_VERSION}\"")
+target_link_libraries(TormentRenderAll PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)

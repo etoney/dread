@@ -22,6 +22,53 @@ private:
     juce::Image rustDisc;
 };
 
+// The STEP SEQUENCER's lane editor (ported from Possessed): a row of lane tabs (GATE, PAN, FILTER, PITCH, DRONE,
+// CHANCE, RATCHET, REVERSE) over 16 steps of the selected lane. Click or drag across the steps to paint values;
+// double-click (or right-click) a step to reset it; CLEAR resets the whole lane. DRONE: click a step to pick its
+// drone type from a menu, drag from a step to copy its drone across.
+class StepLaneEditor : public juce::Component, public juce::TooltipClient
+{
+public:
+    enum Lane { Gate, Pan, Filter, Pitch, Drone, Chance, Ratchet, Reverse, NumLanes };
+    explicit StepLaneEditor (juce::AudioProcessorValueTreeState&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    juce::String getTooltip() override;
+    // called by the editor's timer: repaints only when the playhead or a value changed
+    void update (int currentStep, int numSteps, bool running);
+    void setLane (int l) { lane = juce::jlimit (0, (int) NumLanes - 1, l); repaint(); }
+    int getLane() const { return lane; }
+
+private:
+    juce::RangedAudioParameter* param (int ln, int step) const { return params[(size_t) ln][(size_t) step]; }
+    float plain (int ln, int step) const;
+    void setPlain (int ln, int step, float v);
+    bool laneUsed (int ln) const;
+    int stepAtX (float x) const;
+    float valueForY (float y) const;   // 0 (bottom) .. 1 (top) inside the grid
+    void paintAt (juce::Point<float>, bool first);
+    void resetStep (int step);
+    void showDroneMenu (int step);
+    juce::Rectangle<float> cellBounds (int step) const;
+    juce::String valueText (int ln, int step) const;
+
+    juce::AudioProcessorValueTreeState& state;
+    std::array<std::array<juce::RangedAudioParameter*, 16>, NumLanes> params {};
+    int lane = Gate, cur = -1, len = 16, hover = -1, downStep = -1;
+    bool running = false, dragging = false, movedOff = false;
+    float dragValue = 0.0f;   // toggle lanes and DRONE: the value a drag paints
+    juce::int64 lastHash = 0;
+    juce::Rectangle<int> tabArea, clearArea, grid, labelCol, footer;
+    std::array<juce::Rectangle<int>, NumLanes> tabs;
+    juce::Point<float> lastMouse;
+};
+
 class TormentEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -66,11 +113,14 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> gateRateAtt, delayTimeAtt, distTypeAtt, stingTypeAtt, droneTypeAtt;
     juce::TextButton dronePrev { "<" }, droneNext { ">" };   // step through the drone types
     void stepDroneType (int delta);
-    std::array<juce::ToggleButton, 16> steps;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 16> stepAtts;
+    // STEP SEQUENCER (replaces the old GATE row; its 16 gate steps are the GATE lane)
+    StepLaneEditor laneEditor { proc.apvts };
+    juce::ToggleButton seqOnButton { "On" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> seqOnAtt;
+    juce::TooltipWindow tooltips { this, 700 };
     juce::ToggleButton stingZone { "Sting zone C6+" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> stingZoneAtt;
-    juce::Rectangle<int> gateArea, logoArea, badgeArea, emblemArea, crestArea, presetArea, stripeArea;
+    juce::Rectangle<int> logoArea, badgeArea, emblemArea, crestArea, presetArea, stripeArea;
     // "UPDATE" lamp on the Castle Danger plate, shown when the site lists a newer version
     cdupdate::Badge updateBadge { "torment", JucePlugin_VersionString, "https://castledangermusic.com/project/torment/#download" };
     juce::MidiKeyboardComponent keyboard;

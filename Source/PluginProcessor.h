@@ -47,6 +47,9 @@ public:
     // RAISE HELL: re-roll every effect (randomly, but within musical rules). Returns the character name.
     juce::String raiseHell();
 
+    // the STEP SEQUENCER's playhead (-1 while it's off), for the editor
+    int getCurrentStep() const { return engine.currentStep.load (std::memory_order_relaxed); }
+
 private:
     int lastHellCharacter = -1;
 public:
@@ -59,6 +62,9 @@ private:
 
     dread::Engine engine;
     std::array<std::atomic<float>*, 16> gatePtrs {};
+    struct SeqLanePtrs { std::atomic<float>* pan = nullptr, * cut = nullptr, * pitch = nullptr, * drone = nullptr, * chance = nullptr, * ratchet = nullptr, * rev = nullptr; };
+    std::array<SeqLanePtrs, 16> seqPtrs {};
+    void fixMissingSeqOn (const juce::ValueTree&);   // call when a loaded session or preset has no seqOn
     int currentProgram = 0;
     juce::StringArray userPresets;              // sorted names, guarded by presetLock
     mutable juce::CriticalSection presetLock;

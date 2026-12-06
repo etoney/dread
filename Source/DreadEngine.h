@@ -3,6 +3,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -154,6 +155,7 @@ struct ADSR
 
 } // namespace dread
 #include "DroneTypes.h"
+#include "StepSequencer.h"
 namespace dread
 {
 
@@ -196,6 +198,8 @@ struct Params
     float ghostLevel = 0.0f, ghostBreak = 0.5f;
     // DRONE TYPE selector (0 = Classic Saws, the original drone; see DroneTypes.h)
     int droneType = 0;
+    // STEP SEQUENCER (1.15.0). The GATE lane is gateDepth / gateRate / gateSteps above.
+    SeqParams seq;
 };
 
 // Per-key seed: the same key always makes the same "random" choices, so playback is repeatable.
@@ -980,6 +984,10 @@ public:
         chains.prepare (sr, seed ^ 0xC4A1u);
         strings.prepare (sr, seed ^ 0x5F0Du);
         organ.prepare (sr); heart.prepare (sr); droneBank.prepare (sr);
+        for (auto& b : laneBanks) b.prepare (sr);
+        laneStarted = 0; curType = -1; fromType = -1; xf = 1.0f; pitchSt = 0.0f;
+        pitchCoef = 1.0f - std::exp (-1.0f / (sr * 0.004f));
+        xfInc = 1.0f / (sr * 0.008f);
     }
 
     void start (int n, float velocity, const Params& p)
@@ -987,6 +995,9 @@ public:
         note = n; vel = velocity; baseFreq = mtof ((float) n);
         rng = Rng (keySeed (n, 1u));                       // same key -> same "random" behaviour
         droneBank.start (keySeed (n, 8u), ! amp.active());
+        if (! amp.active()) { laneStarted = 0; curType = -1; xf = 1.0f; pitchSt = 0.0f; }
+        else for (int t = 1; t < kNumDroneTypes; ++t)
+            if (laneStarted & (1u << t)) laneBanks[(size_t) t].start (keySeed (n, 8u), false);
         if (! amp.active())
         {
             filtL.reset(); filtR.reset(); combA.clear(); combB.clear();
@@ -1010,8 +1021,11 @@ public:
     void kill() { amp.st = ADSR::Idle; amp.v = 0; }
 
     // Renders and ADDS into L/R. 'derived' values are computed once per block by the engine.
+    // stepDrone / stepPitch: the STEP SEQUENCER's DRONE and PITCH lanes per sample (nullptr = lane not in use);
+    // nextDrone: the next step's drone, started a step early so it comes in already sounding.
     void render (float* L, float* R, int n, const Params& p, float driftCents, float driftRate,
-                 float cutoffMul, float subAmt, float airAmt)
+                 float cutoffMul, float subAmt, float airAmt,
+                 const int* stepDrone = nullptr, const float* stepPitch = nullptr, const int* nextDrone = nullptr)
     {
         for (int i = 0; i < 5; ++i) drift[i].setRate (driftRate * (0.6f + 0.2f * (float) i), sr);
         for (int i = 0; i < 2; ++i) gust[i].setRate ((0.08f + p.airMotion * 0.9f) * (1.0f + 0.31f * (float) i), sr);
@@ -1053,35 +1067,99 @@ public:
                 const float a  = amp.tick(); fenv.tick();
                 const float pd = pitchDrift.tick (rng) * driftCents * 0.5f;
 
+                // STEP SEQUENCER PITCH lane: glides a few ms between steps (exactly 1 while the lane is idle)
+                float pm = 1.0f;
+                if (stepPitch != nullptr || pitchSt != 0.0f)
+                {
+                    const float tgt = stepPitch != nullptr ? stepPitch[s + j] : 0.0f;
+                    pitchSt += (tgt - pitchSt) * pitchCoef;
+                    if (std::abs (pitchSt - tgt) < 1e-4f) pitchSt = tgt;
+                    pm = std::exp2 (pitchSt / 12.0f);
+                }
+                const float bf = baseFreq * pm;
+                subPhase += bf * 0.5f * centsToRatio (pd) / sr; if (subPhase >= 1.0f) subPhase -= 1.0f;
+                const float sub = std::sin (kTwoPi * subPhase) * (p.droneSub + subAmt);
+
                 // --- Drone
                 float dl = 0, dr = 0;
-                if (p.droneType > 0)
+                if (stepDrone == nullptr)
                 {
-                    // one of the 16 DRONE TYPE engines; Fold = wavefolding grit on its output
-                    if (p.droneLevel > 0.0001f)
+                    if (p.droneType > 0)
                     {
-                        droneBank.tick (p.droneType, baseFreq * centsToRatio (pd), p.droneDetune, p.dread, dl, dr);
-                        dl = std::sin (dl * typeFold * 0.5f * kPi) * typeFoldMk;
-                        dr = std::sin (dr * typeFold * 0.5f * kPi) * typeFoldMk;
+                        // one of the 16 DRONE TYPE engines; Fold = wavefolding grit on its output
+                        if (p.droneLevel > 0.0001f)
+                        {
+                            droneBank.tick (p.droneType, bf * centsToRatio (pd), p.droneDetune, p.dread, dl, dr);
+                            dl = std::sin (dl * typeFold * 0.5f * kPi) * typeFoldMk;
+                            dr = std::sin (dr * typeFold * 0.5f * kPi) * typeFoldMk;
+                        }
                     }
+                    else for (int k = 0; k < 5; ++k)
+                    {
+                        const float c  = spread[k] * detuneC + drift[k].tick (rng) * driftCents + pd;
+                        const float f  = bf * centsToRatio (c);
+                        float v = osc[k].tick (f / sr);
+                        v = std::sin (v * foldAmt * 0.5f * kPi);   // wavefolder
+                        dl += v * (1.0f - pans[k]); dr += v * pans[k];
+                    }
+                    if (p.droneType > 0) { dl = dl * 0.6f + sub; dr = dr * 0.6f + sub; }
+                    else                 { dl = dl * 0.3f + sub; dr = dr * 0.3f + sub; }
                 }
-                else for (int k = 0; k < 5; ++k)
+                else
                 {
-                    const float c  = spread[k] * detuneC + drift[k].tick (rng) * driftCents + pd;
-                    const float f  = baseFreq * centsToRatio (c);
-                    float v = osc[k].tick (f / sr);
-                    v = std::sin (v * foldAmt * 0.5f * kPi);   // wavefolder
-                    dl += v * (1.0f - pans[k]); dr += v * pans[k];
+                    // DRONE lane: this step's drone type, crossfaded from the last step's over 8 ms. The next step's
+                    // type already runs (silently) during this step, so it comes in sounding; at most 3 engines run.
+                    auto typeOf = [&p] (int v) { return v > 0 ? std::min (v - 1, kNumDroneTypes - 1) : p.droneType; };
+                    const int target = typeOf (stepDrone[s + j]);
+                    if (curType < 0) { curType = target; xf = 1.0f; }
+                    else if (target != curType) { fromType = curType; curType = target; xf = 0.0f; }
+                    uint32_t run = (1u << curType) | (1u << typeOf (nextDrone[s + j]));
+                    if (xf < 1.0f && fromType >= 0) run |= 1u << fromType;
+                    std::array<float, kNumDroneTypes> outL, outR;
+                    for (int t = 0; t < kNumDroneTypes; ++t)
+                    {
+                        if (! (run & (1u << t))) continue;
+                        float tl = 0, tr = 0;
+                        if (t == 0)
+                        {
+                            for (int k = 0; k < 5; ++k)
+                            {
+                                const float c  = spread[k] * detuneC + drift[k].tick (rng) * driftCents + pd;
+                                float v = osc[k].tick (bf * centsToRatio (c) / sr);
+                                v = std::sin (v * foldAmt * 0.5f * kPi);
+                                tl += v * (1.0f - pans[k]); tr += v * pans[k];
+                            }
+                            tl *= 0.3f; tr *= 0.3f;
+                        }
+                        else if (p.droneLevel > 0.0001f)
+                        {
+                            DroneBank* bank = &droneBank;
+                            if (t != p.droneType)
+                            {
+                                bank = &laneBanks[(size_t) t];
+                                if (! (laneStarted & (1u << t))) { bank->start (keySeed (note, 8u), true); laneStarted |= 1u << t; }
+                            }
+                            bank->tick (t, bf * centsToRatio (pd), p.droneDetune, p.dread, tl, tr);
+                            tl = std::sin (tl * typeFold * 0.5f * kPi) * typeFoldMk * 0.6f;
+                            tr = std::sin (tr * typeFold * 0.5f * kPi) * typeFoldMk * 0.6f;
+                        }
+                        outL[(size_t) t] = tl; outR[(size_t) t] = tr;
+                    }
+                    dl = outL[(size_t) curType]; dr = outR[(size_t) curType];
+                    if (xf < 1.0f && fromType >= 0)
+                    {
+                        const float w = xf * xf * (3.0f - 2.0f * xf);
+                        dl = outL[(size_t) fromType] + (dl - outL[(size_t) fromType]) * w;
+                        dr = outR[(size_t) fromType] + (dr - outR[(size_t) fromType]) * w;
+                        xf = std::min (1.0f, xf + xfInc);
+                    }
+                    dl += sub; dr += sub;
                 }
-                subPhase += baseFreq * 0.5f * centsToRatio (pd) / sr; if (subPhase >= 1.0f) subPhase -= 1.0f;
-                const float sub = std::sin (kTwoPi * subPhase) * (p.droneSub + subAmt);
-                if (p.droneType > 0) { dl = dl * 0.6f + sub; dr = dr * 0.6f + sub; }
-                else                 { dl = dl * 0.3f + sub; dr = dr * 0.3f + sub; }
 
                 // --- Metal (noise-bowed comb pair, inharmonic ratio)
                 const float bowNoise = rng.bi() * (0.6f + 0.4f * std::abs (drift[0].from));
                 const float exc = bowNoise * 0.03f;
-                const float freqA = baseFreq * centsToRatio (pd);
+                const float freqA = bf * centsToRatio (pd);
                 const float freqB = freqA * 2.756f;
                 float ya = combA.read (sr / freqA);
                 float yb = combB.read (sr / std::min (freqB, sr * 0.2f));
@@ -1129,6 +1207,9 @@ private:
     ADSR amp, fenv;
     PianoLayer piano; WhisperLayer whisper; BellsLayer bells; ChainLayer chains; StringsLayer strings;
     OrganLayer organ; HeartbeatLayer heart; GhostPianoLayer ghost; DroneBank droneBank;
+    // STEP SEQUENCER: one extra engine per drone type for the DRONE lane (started the first time a step needs it)
+    std::array<DroneBank, kNumDroneTypes> laneBanks; uint32_t laneStarted = 0;
+    int curType = -1, fromType = -1; float xf = 1.0f, xfInc = 0.01f, pitchSt = 0.0f, pitchCoef = 0.01f;
 };
 
 //==============================================================================
@@ -1333,6 +1414,8 @@ public:
         for (int i = 0; i < kVoices; ++i) voices[(size_t) i].prepare (sr, 1234u + (uint32_t) i * 7919u);
         for (int i = 0; i < kStings; ++i) stings[(size_t) i].prepare (sr, 777u + (uint32_t) i * 104729u);
         tmpL.assign ((size_t) maxBlock, 0.0f); tmpR.assign ((size_t) maxBlock, 0.0f);
+        stepDrone.assign ((size_t) maxBlock, 0); nextDrone.assign ((size_t) maxBlock, 0); stepPitch.assign ((size_t) maxBlock, 0.0f);
+        seqFx.prepare (sr);
         reverb.prepare (sr);
         delayL.init ((int) (sr * 4.0f)); delayR.init ((int) (sr * 4.0f));
         wobL.init ((int) (sr * 0.05f)); wobR.init ((int) (sr * 0.05f));
@@ -1397,20 +1480,44 @@ public:
         const float wobble     = 1.0f - (1.0f - clampf (p.wobble, 0.0f, 1.0f)) * (1.0f - d * 0.35f);
         reverb.setSize (1.0f - (1.0f - clampf (p.reverbSize, 0.0f, 1.0f)) * (1.0f - d * 0.2f));
 
-        for (auto& v : voices) if (v.active()) v.render (L, R, n, p, driftCents, driftRate, cutoffMul, subAmt, airAmt);
+        // timing
+        bpm = (bpm > 20.0 && bpm < 400.0) ? bpm : 120.0;
+        const double beatsPerSample = bpm / 60.0 / sr;
+        double beat = (ppq >= 0.0) ? ppq : freeBeat;
+
+        // STEP SEQUENCER: the DRONE and PITCH lanes play inside the voices, so work them out per sample first
+        const SeqParams& sq = p.seq;
+        bool useDrone = false, usePitch = false;
+        if (sq.on)
+            for (int k = 0; k < std::clamp (sq.steps, 1, 16); ++k)
+            {
+                if (sq.drone[(size_t) k] > 0) useDrone = true;
+                if (sq.pitch[(size_t) k] != 0.0f) usePitch = true;
+            }
+        if (useDrone || usePitch)
+        {
+            if ((int) stepDrone.size() < n) { stepDrone.resize ((size_t) n); nextDrone.resize ((size_t) n); stepPitch.resize ((size_t) n); }
+            for (int i = 0; i < n; ++i)
+            {
+                const auto sp = seqStepAt (sq, p.gateRate, beat + (double) i * beatsPerSample, bpm, sr);
+                stepDrone[(size_t) i] = sp.fires ? sq.drone[(size_t) sp.step] : 0;
+                const int steps = std::clamp (sq.steps, 1, 16);
+                nextDrone[(size_t) i] = sq.drone[(size_t) ((sp.step + 1) % steps)];
+                stepPitch[(size_t) i] = sp.fires ? std::clamp (sq.pitch[(size_t) sp.step], -12.0f, 12.0f) : 0.0f;
+            }
+        }
+
+        for (auto& v : voices)
+            if (v.active()) v.render (L, R, n, p, driftCents, driftRate, cutoffMul, subAmt, airAmt,
+                                      useDrone ? stepDrone.data() : nullptr, usePitch ? stepPitch.data() : nullptr, nextDrone.data());
         // stings render to their own bus: they skip ring/torment/distortion/gate so the hit stays huge
         if ((int) tmpL.size() < n) { tmpL.resize ((size_t) n); tmpR.resize ((size_t) n); }
         std::fill (tmpL.begin(), tmpL.begin() + n, 0.0f); std::fill (tmpR.begin(), tmpR.begin() + n, 0.0f);
         for (auto& s : stings) if (s.active) s.render (tmpL.data(), tmpR.data(), n, p.stingLevel);
 
-        // timing
-        bpm = (bpm > 20.0 && bpm < 400.0) ? bpm : 120.0;
-        const double beatsPerSample = bpm / 60.0 / sr;
-        static constexpr double gateLen[4]  = { 0.5, 0.25, 0.125, 1.0 / 6.0 };   // 1/8, 1/16, 1/32, 1/16T
         static constexpr double delayLen[4] = { 1.0, 0.75, 0.5, 0.25 };          // 1/4, 1/8., 1/8, 1/16
-        const double gl = gateLen[std::clamp (p.gateRate, 0, 3)];
         const float  dSamples = (float) (delayLen[std::clamp (p.delayTime, 0, 3)] * 60.0 / bpm * sr);
-        double beat = (ppq >= 0.0) ? ppq : freeBeat;
+        int lastStep = -1;
 
         const float tormentPre = 1.0f + p.torment * 22.0f;
         const float tormentMk  = 1.0f / std::pow (tormentPre, 0.62f);
@@ -1443,11 +1550,15 @@ public:
                 r = distR.process (r, p.distDrive, p.distType, p.distMix);
             }
 
-            // Step gate
-            const int step = (int) std::floor (beat / gl) & 15;
-            const float gTarget = p.gateSteps[(size_t) step] ? 1.0f : 1.0f - p.gateDepth;
+            // STEP SEQUENCER: RATCHET / REVERSE, then the GATE lane (unlit steps drop by DEPTH), then FILTER and PAN
+            const auto sp = seqStepAt (sq, p.gateRate, beat, bpm, sr);
+            const bool live = sq.on && sp.fires;
+            seqFx.ratchetReverse (sq, sp, live, l, r);
+            const float gTarget = (live && ! p.gateSteps[(size_t) sp.step]) ? 1.0f - p.gateDepth : 1.0f;
             const float gg = gateSmooth.lp (gTarget);
             l *= gg; r *= gg;
+            seqFx.filterPan (sq, sp, live, l, r);
+            lastStep = sp.step;
             beat += beatsPerSample;
 
             // Wobble (tape warble / seasick pitch)
@@ -1481,15 +1592,19 @@ public:
             L[i] = softLimit (l); R[i] = softLimit (r);
         }
         freeBeat = beat;
+        if (n > 0) currentStep.store (sq.on ? lastStep : -1, std::memory_order_relaxed);
     }
 
     Params params;
+    std::atomic<int> currentStep { -1 };   // the sequencer's playhead, for the UI (-1 = off)
 
 private:
     float sr = 48000;
     std::array<Voice, kVoices> voices; std::array<Sting, kStings> stings;
     uint64_t ageCounter = 0; int nextSting = 0;
-    std::vector<float> tmpL, tmpR;
+    std::vector<float> tmpL, tmpR, stepPitch;
+    std::vector<int> stepDrone, nextDrone;
+    SeqFx seqFx;
     FDNReverb reverb;
     DelayLine delayL, delayR, wobL, wobR;
     OnePole delayDamp[2], bodyL, bodyR, gateSmooth, dcL, dcR;

@@ -1,6 +1,6 @@
 # Torment — horror texture designer
 
-An original synth for horror and thriller sound design (VST3 / AU, built with JUCE): layered sources, one-knob "make it worse" macros, a rhythmic gate, and a jumpscare zone. It uses no samples. Every sound is synthesized.
+An original synth for horror and thriller sound design (VST3 / AU, built with JUCE): layered sources, one-knob "make it worse" macros, an 8-lane step sequencer, and a jumpscare zone. It uses no samples. Every sound is synthesized.
 
 ## Sound engine
 | Layer | What it is |
@@ -24,9 +24,11 @@ An original synth for horror and thriller sound design (VST3 / AU, built with JU
 
 **RAISE HELL** button: re-rolls every effect within one of 11 characters (often blended with a second, sometimes with a wildcard effect pushed hard), never repeating the last character, with rules that keep loudness, wet level and distortion musical and leave every knob live as a starting point. Sources, envelope, stings and output are untouched.
 
-**FX chain:** Ring mod → Crush → Distortion (Tube, Tape, Fuzz, Wavefold, Bitcrush, Blown Speaker, with Drive / Tone / Mix) → 16-step tempo-synced Gate → Wobble (tape warble) → Ping-pong delay → 8-line FDN reverb (up to ~13 s tails) → Output.
+**FX chain:** Ring mod → Crush → Distortion (Tube, Tape, Fuzz, Wavefold, Bitcrush, Blown Speaker, with Drive / Tone / Mix) → 16-step tempo-synced **Step Sequencer** (Ratchet/Reverse → Gate → Filter → Pan) → Wobble (tape warble) → Ping-pong delay → 8-line FDN reverb (up to ~13 s tails) → Output.
 
-42 factory presets: Init (Clean), Unease, Basement Hum, Bowed Morgue, Whispers Behind You, Heartbeat Gate, Asylum Pulse, Total Dread, Shock Stabs, Broken Piano, Demonic Whispers, Haunted Parlor, Rusty Chains, Dungeon, Twisted Strings, Funeral Bells, Hell's Bells, Church Bells (Clean), Satanic Strings, Ghost Piano, Demented Organ, Heartbeat, Panic Attack, plus 19 under DRONE TYPES: Grave Pressure, Rusted Cello, Choir of the Damned, Ritual Chamber, Locusts, Ghost Ship, Dread Pulse, The Abyss, Endless Descent, Bone Flute Lament, Dead Radio, Throat of Hell, Dying Machine, Glass Specter, Void Breath, Wraith Wail, Black Mass, Possession Ritual, Swarm in the Walls.
+**Step Sequencer** (1.15.0, ported from Possessed, `Source/StepSequencer.h`): eight lanes over 16 steps, edited one lane at a time: GATE (the original gate0..15 + Depth + Rate), PAN, FILTER, PITCH (re-pitches drone/sub/metal ±12 st), DRONE (per-step drone type; empty steps play the type set on the plate, and the next step's type is started a step early so it comes in sounding), CHANCE, RATCHET, REVERSE, plus Swing, Steps and an ON switch. The `seq*` params are appended last and default to "does nothing" with ON off. Sessions/presets saved before 1.15 have no `seqOn`; they load with ON = (Gate Depth > 0), so they render bit-identically.
+
+46 factory presets: Init (Clean), Unease, Basement Hum, Bowed Morgue, Whispers Behind You, Heartbeat Gate, Asylum Pulse, Total Dread, Shock Stabs, Broken Piano, Demonic Whispers, Haunted Parlor, Rusty Chains, Dungeon, Twisted Strings, Funeral Bells, Hell's Bells, Church Bells (Clean), Satanic Strings, Ghost Piano, Demented Organ, Heartbeat, Panic Attack, plus 19 under DRONE TYPES: Grave Pressure, Rusted Cello, Choir of the Damned, Ritual Chamber, Locusts, Ghost Ship, Dread Pulse, The Abyss, Endless Descent, Bone Flute Lament, Dead Radio, Throat of Hell, Dying Machine, Glass Specter, Void Breath, Wraith Wail, Black Mass, Possession Ritual, Swarm in the Walls, plus 4 under STEP SEQUENCER: Shifting Spirits, Cursed Melody, Malfunction, Speaking in Tongues.
 
 ## Installer (macOS)
 Torment has its own installer, separate from the Castle Danger Mix System installer. CI builds
@@ -65,6 +67,7 @@ On macOS, unsigned builds may need: `xattr -dr com.apple.quarantine ~/Library/Au
 ## Offline DSP test
 `Source/DreadEngine.h` doesn't depend on JUCE. Run `cmake --build build --target torment_render && ./build/torment_render demo.wav` to render a 20-second demo.
 `torment_drone_types_test [outdir]` checks every drone type (finite and stable at extreme settings, 44.1/96 kHz, low and high notes, loudness within 4 dB of Classic) and can write one wav per type. `TormentPresetDemo <outdir>` renders every DRONE TYPES preset through the real plugin.
+`torment_seq_test` checks the step sequencer (ON with neutral lanes is bit-identical to OFF; every lane finite and under full scale at 44.1/48/96 kHz; worst-case CPU of a 16-type DRONE lane). `TormentRenderAll <outdir>` renders every factory preset through the real plugin and saves its session state; `TormentRenderAll <outdir> --state <file> <name>` renders a saved session (used to check old sessions against the previous release).
 
 ## Update checker
 
