@@ -28,6 +28,17 @@ An original synth for horror and thriller sound design (VST3 / AU / Standalone, 
 
 23 factory presets: Init (Clean), Unease, Basement Hum, Bowed Morgue, Whispers Behind You, Heartbeat Gate, Asylum Pulse, Total Dread, Shock Stabs, Broken Piano, Demonic Whispers, Haunted Parlor, Rusty Chains, Dungeon, Twisted Strings, Funeral Bells, Hell's Bells, Church Bells (Clean), Satanic Strings, Ghost Piano, Demented Organ, Heartbeat, Panic Attack.
 
+## Installer (macOS)
+Torment has its own installer, separate from the Castle Danger Mix System installer. CI builds
+`Torment-v<version>-macOS-installer.pkg` on every push to `main`, installs it on the CI Mac to check it, and publishes it
+next to the zip on the `downloads-macos` branch. To build it yourself after a Release build: `bash installer/mac/build.sh`.
+
+What it installs: `Torment.vst3` to `/Library/Audio/Plug-Ins/VST3`, `Torment.component` to `/Library/Audio/Plug-Ins/Components`,
+and the standalone app plus guides to `/Applications/Castle Danger Music Company` (the app can be left out). It clears the
+quarantine flag, resets the Audio Unit cache, and moves a hand-installed copy in `~/Library/Audio/Plug-Ins` aside so the DAW
+doesn't see two. It is unsigned until the Apple Developer ID secrets (the same ones the Mix System installer uses) are added
+to this repo, so the first open needs **System Settings > Privacy & Security > Open Anyway**.
+
 ## Building
 Requirements: CMake 3.22+, Git, and a C++17 compiler (Xcode on macOS, Visual Studio 2022 on Windows). JUCE is downloaded automatically.
 
