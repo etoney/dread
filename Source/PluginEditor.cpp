@@ -467,6 +467,8 @@ TormentEditor::TormentEditor (TormentProcessor& p)
     keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, pal::paint);
     addAndMakeVisible (keyboard);
 
+    addChildComponent (updateBadge);
+    updateBadge.setFont (tex::stencil (13.0f));
     setSize (1120, 896);
     startTimerHz (20);
 }
@@ -634,6 +636,7 @@ void TormentEditor::resized()
         const int bw = juce::jmin (300, right - left);
         badgeArea = { (left + right - bw) / 2, 14, bw, 86 };
         crestArea = { badgeArea.getX() + 8, 19, 76, 76 };
+        updateBadge.setBounds (crestArea.getRight() + 6, badgeArea.getY() + 57, badgeArea.getRight() - crestArea.getRight() - 14, 18);   // over "WE MAKE MUSIC"
     }
     stripeArea = { 0, 110, W, 10 };
     auto r = getLocalBounds().reduced (14);

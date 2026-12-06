@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
+#include "CDUpdate.h"
 
 class DreadLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -68,6 +69,8 @@ private:
     juce::ToggleButton stingZone { "Sting zone C6+" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> stingZoneAtt;
     juce::Rectangle<int> gateArea, logoArea, badgeArea, emblemArea, crestArea, presetArea, stripeArea;
+    // "UPDATE" lamp on the Castle Danger plate, shown when the site lists a newer version
+    cdupdate::Badge updateBadge { "torment", JucePlugin_VersionString, "https://castledangermusic.com/project/torment/#download" };
     juce::MidiKeyboardComponent keyboard;
     juce::Image backdrop, logoImage;
     float flicker = 0.0f;
