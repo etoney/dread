@@ -23,7 +23,7 @@ INST_ID=$(security find-identity -v "$KC" | awk -F'"' '/Developer ID Installer/{
 [ -n "$INST_ID" ] || { echo "::error::no Developer ID Installer identity in MACOS_CERT_INSTALLER_P12"; exit 1; }
 echo "Signing as: $APP_ID / $INST_ID"
 R=build/Torment_artefacts/Release
-for b in "$R/VST3/Torment.vst3" "$R/AU/Torment.component" "$R/Standalone/Torment.app"; do
+for b in "$R/VST3/Torment.vst3" "$R/AU/Torment.component"; do
   xattr -cr "$b"
   codesign --force --deep --options runtime --timestamp --sign "$APP_ID" "$b"
   codesign --verify --deep --strict "$b"
