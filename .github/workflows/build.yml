@@ -52,6 +52,11 @@ jobs:
         run: |
           cmake --build build --config Release --target torment_drone_types_test
           "$(find build -type f -name torment_drone_types_test -perm -u+x | head -1)"
+      - name: Step sequencer DSP test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake --build build --config Release --target torment_seq_test
+          "$(find build -type f -name torment_seq_test -perm -u+x | head -1)"
       - name: Check universal + ad-hoc sign (macOS)
         if: runner.os == 'macOS'
         shell: bash

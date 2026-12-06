@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <deque>
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -9,9 +10,86 @@ namespace
 {
 struct Preset { const char* name; std::vector<std::pair<const char*, float>> values; };
 
+// STEP SEQUENCER presets (1.15.0). Each brings its whole pattern: lanes are written out per step here.
+struct SeqLanes
+{
+    int rate = 1, steps = 16; float swing = 0, gateDepth = 0;
+    const char* gate = "xxxxxxxxxxxxxxxx";              // x = lit (plays), . = dropped by DEPTH
+    std::array<float, 16> pan {}, pitch {}, cut { 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1 }, chance { 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1 };
+    std::array<int, 16> drone {}, ratchet { 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1 };
+    const char* reverse = "................";
+};
+
+Preset seqPreset (const char* name, std::vector<std::pair<const char*, float>> sound, const SeqLanes& q)
+{
+    static std::deque<std::string> ids;   // keeps the generated parameter IDs alive (a deque never moves its strings)
+    auto id = [] (const std::string& s) { ids.push_back (s); return ids.back().c_str(); };
+    auto& v = sound;
+    v.push_back ({ "seqOn", 1.0f }); v.push_back ({ "gateRate", (float) q.rate }); v.push_back ({ "seqSteps", (float) q.steps });
+    v.push_back ({ "seqSwing", q.swing }); v.push_back ({ "gateDepth", q.gateDepth });
+    for (int i = 0; i < 16; ++i)
+    {
+        const auto n = std::to_string (i);
+        v.push_back ({ id ("gate" + n), q.gate[i] == 'x' ? 1.0f : 0.0f });
+        v.push_back ({ id ("seqPan" + n), q.pan[(size_t) i] });       v.push_back ({ id ("seqCut" + n), q.cut[(size_t) i] });
+        v.push_back ({ id ("seqPitch" + n), q.pitch[(size_t) i] });   v.push_back ({ id ("seqDrone" + n), (float) q.drone[(size_t) i] });
+        v.push_back ({ id ("seqChance" + n), q.chance[(size_t) i] }); v.push_back ({ id ("seqRatchet" + n), (float) q.ratchet[(size_t) i] });
+        v.push_back ({ id ("seqRev" + n), q.reverse[i] == 'x' ? 1.0f : 0.0f });
+    }
+    return { name, std::move (v) };
+}
+
+std::vector<Preset> sequencerPresets()
+{
+    // DRONE lane values are drone type + 1 (0 = as set): 1 Classic Saws, 5 Bowed Rust, 6 Dying Machine, 8 Choir,
+    // 9 Throat of Hell, 10 Wraith Wail, 11 Void Breath, 13 Abyss Cluster, 16 Locust Swarm
+    std::vector<Preset> out;
+    {
+        SeqLanes q; q.rate = 0;
+        q.drone = { 0,0,10,0, 9,9,0,16, 0,0,10,0, 13,13,9,0 };
+        q.pan   = { 0,0,-0.6f,0, 0.5f,0.5f,0,0.7f, 0,0,-0.6f,0, 0.4f,-0.4f,0.6f,0 };
+        out.push_back (seqPreset ("Shifting Spirits", { { "droneType", 7.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.1f }, { "envAmount", 0.0f },
+                                  { "sustain", 1.0f }, { "droneDetune", 0.55f }, { "droneFold", 0.1f }, { "droneSub", 0.3f }, { "dread", 0.35f },
+                                  { "cutoff", 6000.0f }, { "attack", 0.8f }, { "release", 5.0f }, { "reverbMix", 0.55f }, { "reverbSize", 1.0f },
+                                  { "delayMix", 0.12f }, { "outputDb", -6.0f } }, q));
+    }
+    {
+        SeqLanes q; q.rate = 0; q.gateDepth = 0.55f; q.gate = "xxx.xx.xxxxxxx.x";
+        q.pitch   = { 0,0,3,0, -1,0,-5,-6, 0,0,3,7, 6,3,-1,-5 };
+        q.ratchet = { 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,3 };
+        out.push_back (seqPreset ("Cursed Melody", { { "droneType", 4.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f },
+                                  { "sustain", 1.0f }, { "droneDetune", 0.45f }, { "droneFold", 0.2f }, { "droneSub", 0.2f }, { "dread", 0.25f },
+                                  { "cutoff", 7000.0f }, { "attack", 0.05f }, { "release", 3.0f }, { "wobble", 0.1f }, { "reverbMix", 0.45f },
+                                  { "reverbSize", 0.8f }, { "delayMix", 0.18f } }, q));
+    }
+    {
+        SeqLanes q; q.rate = 1; q.swing = 0.25f; q.gateDepth = 1.0f; q.gate = "x.xxx.x.xx.xx.xx";
+        q.ratchet = { 1,1,1,3, 1,1,1,2, 1,1,1,4, 1,1,1,2 };
+        q.reverse = "......x.......x.";
+        q.pan     = { -0.8f,0.8f,-0.8f,0.8f, -0.8f,0.8f,-0.8f,0.8f, -0.8f,0.8f,-0.8f,0.8f, -0.8f,0.8f,-0.8f,0.8f };
+        q.chance  = { 1,1,0.6f,1, 1,0.5f,1,1, 1,1,0.6f,1, 1,0.5f,1,0.7f };
+        q.drone   = { 0,0,0,0, 0,0,0,0, 0,0,0,0, 17,17,0,0 };
+        out.push_back (seqPreset ("Malfunction", { { "droneType", 5.0f }, { "metalLevel", 0.2f }, { "airLevel", 0.0f }, { "envAmount", 0.0f },
+                                  { "sustain", 1.0f }, { "droneDetune", 0.55f }, { "droneFold", 0.25f }, { "droneSub", 0.3f }, { "dread", 0.35f },
+                                  { "cutoff", 5000.0f }, { "attack", 0.3f }, { "release", 3.0f }, { "ringMix", 0.1f }, { "ringFreq", 31.0f },
+                                  { "reverbMix", 0.35f }, { "reverbSize", 0.8f }, { "delayMix", 0.1f }, { "outputDb", -3.9f } }, q));
+    }
+    {
+        SeqLanes q; q.rate = 1; q.gateDepth = 0.4f; q.gate = "xxx.xxx.xx.xxxx.";
+        q.cut   = { 1,0.35f,0.55f,0.2f, 0.8f,0.3f,0.6f,0.15f, 1,0.4f,0.25f,0.7f, 0.2f,0.5f,0.3f,0.9f };
+        q.drone = { 0,0,0,0, 0,0,8,0, 0,0,0,0, 0,0,8,0 };
+        out.push_back (seqPreset ("Speaking in Tongues", { { "droneType", 8.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f },
+                                  { "sustain", 1.0f }, { "droneDetune", 0.6f }, { "droneFold", 0.3f }, { "droneSub", 0.35f }, { "dread", 0.4f },
+                                  { "torment", 0.3f }, { "cutoff", 5000.0f }, { "resonance", 0.3f }, { "attack", 0.8f }, { "release", 4.0f },
+                                  { "reverbMix", 0.45f }, { "reverbSize", 0.9f } }, q));
+    }
+    return out;
+}
+
 const std::vector<Preset>& presets()
 {
-    static const std::vector<Preset> p {
+    static const std::vector<Preset> p = [] {
+    std::vector<Preset> p {
         { "Init (Clean)", { { "droneLevel", 0.8f }, { "droneDetune", 0.2f }, { "droneFold", 0.0f }, { "droneSub", 0.3f },
                             { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "dread", 0.0f }, { "torment", 0.0f },
                             { "ringMix", 0.0f }, { "wobble", 0.0f }, { "gateDepth", 0.0f }, { "distDrive", 0.0f },
@@ -24,9 +102,9 @@ const std::vector<Preset>& presets()
                             { "metalTone", 0.7f }, { "airLevel", 0.15f }, { "reverbMix", 0.55f }, { "reverbSize", 0.9f } } },
         { "Whispers Behind You", { { "dread", 0.6f }, { "droneLevel", 0.15f }, { "metalLevel", 0.1f }, { "airLevel", 0.9f },
                                    { "airMotion", 0.85f }, { "cutoff", 6000.0f }, { "wobble", 0.4f }, { "delayMix", 0.35f } } },
-        { "Heartbeat Gate", { { "dread", 0.4f }, { "gateDepth", 1.0f }, { "gateRate", 0.0f }, { "attack", 0.01f },
+        { "Heartbeat Gate", { { "seqOn", 1.0f }, { "dread", 0.4f }, { "gateDepth", 1.0f }, { "gateRate", 0.0f }, { "attack", 0.01f },
                               { "torment", 0.55f }, { "droneSub", 0.8f }, { "cutoff", 900.0f }, { "reverbMix", 0.2f } } },
-        { "Asylum Pulse", { { "dread", 0.7f }, { "gateDepth", 0.95f }, { "gateRate", 3.0f }, { "ringMix", 0.45f },
+        { "Asylum Pulse", { { "seqOn", 1.0f }, { "dread", 0.7f }, { "gateDepth", 0.95f }, { "gateRate", 3.0f }, { "ringMix", 0.45f },
                             { "ringFreq", 41.0f }, { "metalLevel", 0.6f }, { "delayMix", 0.3f }, { "delayTime", 3.0f } } },
         { "Total Dread", { { "dread", 1.0f }, { "droneFold", 0.6f }, { "metalLevel", 0.7f }, { "airLevel", 0.5f },
                            { "torment", 0.45f }, { "reverbMix", 0.6f }, { "reverbSize", 1.0f }, { "release", 8.0f } } },
@@ -112,6 +190,8 @@ const std::vector<Preset>& presets()
         { "Possession Ritual", { { "droneType", 6.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.65f }, { "droneFold", 0.35f }, { "droneSub", 0.4f }, { "whisperLevel", 0.55f }, { "whisperDemon", 0.85f }, { "airMotion", 0.5f }, { "dread", 0.55f }, { "torment", 0.2f }, { "cutoff", 5000.0f }, { "attack", 1.0f }, { "release", 5.0f }, { "reverbMix", 0.55f }, { "reverbSize", 0.95f }, { "delayMix", 0.15f }, { "outputDb", -10.9f } } },
         { "Swarm in the Walls", { { "droneType", 15.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.75f }, { "droneFold", 0.3f }, { "droneSub", 0.2f }, { "chainLevel", 0.3f }, { "chainRattle", 0.6f }, { "chainRust", 0.8f }, { "dread", 0.6f }, { "cutoff", 6000.0f }, { "attack", 2.0f }, { "release", 4.0f }, { "wobble", 0.25f }, { "reverbMix", 0.45f }, { "reverbSize", 0.85f }, { "outputDb", -8.2f } } },
     };
+    for (auto& s : sequencerPresets()) p.push_back (std::move (s));
+    return p; }();
     return p;
 }
 } // namespace
@@ -223,6 +303,37 @@ APVTS::ParameterLayout TormentProcessor::createLayout()
         ps.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "droneType", 1 }, "Drone Type", names, 0));
     }
 
+    // ---- STEP SEQUENCER (1.15.0, appended last). The GATE lane is the original gate0..15 + gateDepth + gateRate.
+    // Every lane defaults to "does nothing", and seqOn is off, so old sessions and presets sound the same.
+    ps.push_back (std::make_unique<AudioParameterBool> (ParameterID { "seqOn", 1 }, "Seq On", false));
+    ps.push_back (std::make_unique<AudioParameterInt> (ParameterID { "seqSteps", 1 }, "Seq Steps", 1, 16, 16));
+    add ("seqSwing", "Seq Swing", 0, 1, 0);
+    for (int i = 0; i < 16; ++i)
+    {
+        const String n (i + 1), si (i);
+        auto addStep = [&] (const String& id, const String& name, float lo, float hi, float def, float interval,
+                            std::function<String (float)> toText)
+        {
+            ps.push_back (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, NormalisableRange<float> (lo, hi, interval), def,
+                                                                 AudioParameterFloatAttributes().withStringFromValueFunction ([toText] (float v, int) { return toText (v); })));
+        };
+        addStep ("seqPan" + si, "Seq Pan " + n, -1, 1, 0, 0.01f, [] (float v)
+                 { return std::abs (v) < 0.005f ? String ("Centre") : String (roundToInt (std::abs (v) * 100.0f)) + (v < 0 ? "% L" : "% R"); });
+        addStep ("seqCut" + si, "Seq Filter " + n, 0, 1, 1, 0.0f, [] (float v)
+                 { if (v > 0.995f) return String ("Open"); const float hz = 80.0f * std::pow (200.0f, v);
+                   return hz >= 1000.0f ? String (hz / 1000.0f, 1) + " kHz" : String (roundToInt (hz)) + " Hz"; });
+        addStep ("seqPitch" + si, "Seq Pitch " + n, -12, 12, 0, 1.0f, [] (float v)
+                 { const int st = roundToInt (v); return (st > 0 ? "+" : "") + String (st) + " st"; });
+        {
+            StringArray names { "As Set" };
+            for (int t = 0; t < dread::kNumDroneTypes; ++t) names.add (dread::droneTypeName (t));
+            ps.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "seqDrone" + si, 1 }, "Seq Drone " + n, names, 0));
+        }
+        addStep ("seqChance" + si, "Seq Chance " + n, 0, 1, 1, 0.01f, [] (float v) { return String (roundToInt (v * 100.0f)) + "%"; });
+        addStep ("seqRatchet" + si, "Seq Ratchet " + n, 1, 4, 1, 1.0f, [] (float v) { return String (roundToInt (v)) + "x"; });
+        ps.push_back (std::make_unique<AudioParameterBool> (ParameterID { "seqRev" + si, 1 }, "Seq Reverse " + n, false));
+    }
+
     return { ps.begin(), ps.end() };
 }
 
@@ -231,7 +342,16 @@ TormentProcessor::TormentProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "TORMENT", createLayout())
 {
-    for (int i = 0; i < 16; ++i) gatePtrs[(size_t) i] = apvts.getRawParameterValue ("gate" + juce::String (i));
+    for (int i = 0; i < 16; ++i)
+    {
+        const juce::String si (i);
+        gatePtrs[(size_t) i] = apvts.getRawParameterValue ("gate" + si);
+        auto& l = seqPtrs[(size_t) i];
+        l.pan = apvts.getRawParameterValue ("seqPan" + si);       l.cut = apvts.getRawParameterValue ("seqCut" + si);
+        l.pitch = apvts.getRawParameterValue ("seqPitch" + si);   l.drone = apvts.getRawParameterValue ("seqDrone" + si);
+        l.chance = apvts.getRawParameterValue ("seqChance" + si); l.ratchet = apvts.getRawParameterValue ("seqRatchet" + si);
+        l.rev = apvts.getRawParameterValue ("seqRev" + si);
+    }
     refreshUserPresets();
     setCurrentProgram (0);   // new instances open on "Init (Clean)": one plain sound, every effect off
 }
@@ -273,6 +393,20 @@ void TormentProcessor::pullParams()
     p.heartLevel = get ("heartLevel"); p.heartRate = get ("heartRate"); p.heartPanic = get ("heartPanic");
     p.chainLevel = get ("chainLevel"); p.chainRattle = get ("chainRattle"); p.chainRust = get ("chainRust");
     p.stingType = (int) get ("stingType");
+    {
+        auto& q = p.seq;
+        q.on = get ("seqOn") > 0.5f; q.steps = (int) get ("seqSteps"); q.swing = get ("seqSwing");
+        uint16_t rev = 0;
+        for (int i = 0; i < 16; ++i)
+        {
+            const auto& l = seqPtrs[(size_t) i];
+            q.pan[(size_t) i] = l.pan->load(); q.cut[(size_t) i] = l.cut->load(); q.pitch[(size_t) i] = (float) juce::roundToInt (l.pitch->load());
+            q.drone[(size_t) i] = juce::roundToInt (l.drone->load()); q.chance[(size_t) i] = l.chance->load();
+            q.ratchet[(size_t) i] = juce::roundToInt (l.ratchet->load());
+            if (l.rev->load() > 0.5f) rev |= (uint16_t) (1u << i);
+        }
+        q.reverse = rev;
+    }
     p.stingLevel = get ("stingLevel"); p.stingZone = get ("stingZone") > 0.5f;
     p.outputDb = get ("outputDb");
 }
@@ -403,10 +537,18 @@ void TormentProcessor::setCurrentProgram (int index)
     if (index < f)
     {
         currentProgram = index;
+        // Factory presets leave the gate steps and the STEP SEQUENCER as they are (the pattern is yours), unless the
+        // preset is one of the SEQUENCER presets: those bring their whole pattern.
+        bool seqPreset = false;
+        for (auto& [id, v] : presets()[(size_t) index].values) seqPreset = seqPreset || (juce::String (id).startsWith ("seq") && juce::String (id) != "seqOn");
         for (auto* p : getParameters())
             if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-                if (! rp->getParameterID().startsWith ("gate") || rp->getParameterID() == "gateDepth" || rp->getParameterID() == "gateRate")
+            {
+                const auto id = rp->getParameterID();
+                const bool pattern = (id.startsWith ("gate") && id != "gateDepth" && id != "gateRate") || id.startsWith ("seq");
+                if (! pattern || seqPreset)
                     rp->setValueNotifyingHost (rp->getDefaultValue());
+            }
         for (auto& [id, v] : presets()[(size_t) index].values)
             if (auto* rp = apvts.getParameter (id))
                 rp->setValueNotifyingHost (rp->convertTo0to1 (v));
@@ -426,6 +568,15 @@ void TormentProcessor::setCurrentProgram (int index)
             const float v = child.isValid() ? (float) child.getProperty ("value") : rp->convertFrom0to1 (rp->getDefaultValue());
             rp->setValueNotifyingHost (rp->convertTo0to1 (v));
         }
+    if (! tree.getChildWithProperty ("id", "seqOn").isValid()) fixMissingSeqOn ({});
+}
+
+// Before 1.15.0 the GATE ran whenever its DEPTH was up (there was no ON switch). A session or preset saved back then
+// has no seqOn, so switch the sequencer on exactly when the gate was doing something: it sounds the same as before.
+void TormentProcessor::fixMissingSeqOn (const juce::ValueTree&)
+{
+    if (auto* on = apvts.getParameter ("seqOn"))
+        on->setValueNotifyingHost (get ("gateDepth") > 0.0001f ? 1.0f : 0.0f);
 }
 
 bool TormentProcessor::saveUserPreset (const juce::String& rawName)
@@ -477,7 +628,9 @@ void TormentProcessor::setStateInformation (const void* data, int sizeInBytes)
             currentProgram = vt.getProperty ("program", 0);
             const juce::String name = vt.getProperty ("programName", "");
             if (name.isNotEmpty()) selectProgramByName (name);   // user presets may have moved in the list
+            const bool hasSeqOn = vt.getChildWithProperty ("id", "seqOn").isValid();   // ask first: replaceState adds missing params to vt
             apvts.replaceState (vt);
+            if (! hasSeqOn) fixMissingSeqOn ({});
         }
 }
 
@@ -485,6 +638,8 @@ juce::String TormentProcessor::raiseHell()
 {
     const auto roll = dread::rollHell ((uint32_t) juce::Random::getSystemRandom().nextInt(), lastHellCharacter);
     lastHellCharacter = roll.primary;
+    float hellGate = 0.0f;
+    for (const auto& [id, value] : roll.values) if (id == "gateDepth") hellGate = value;
     for (const auto& [id, value] : roll.values)
         if (auto* rp = apvts.getParameter (id))
         {
@@ -492,6 +647,8 @@ juce::String TormentProcessor::raiseHell()
             rp->setValueNotifyingHost (rp->convertTo0to1 (value));
             rp->endChangeGesture();
         }
+    if (hellGate > 0.0001f)   // a rolled gate rhythm needs the sequencer running to be heard
+        if (auto* on = apvts.getParameter ("seqOn")) { on->beginChangeGesture(); on->setValueNotifyingHost (1.0f); on->endChangeGesture(); }
     return roll.character;
 }
 
