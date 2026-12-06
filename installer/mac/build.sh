@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the standalone Torment installer for macOS: Torment-v<version>-macOS-installer.pkg
-# Run on macOS after the Release build (VST3, AU and Standalone targets). Usage: bash installer/mac/build.sh
+# Builds Torment's own installer for macOS: Torment-v<version>-macOS-installer.pkg
+# Run on macOS after the Release build (VST3 and AU targets; there is no standalone app). Usage: bash installer/mac/build.sh
 # Torment ships on its own: it is NOT part of the CDMC_master_system_installer (that one is only the Mix System).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -9,8 +9,8 @@ R=build/Torment_artefacts/Release
 OUT="Torment-v${VER}-macOS-installer.pkg"
 APPDIR="Applications/Castle Danger Music Company"
 B=build-installer
-for b in "$R/VST3/Torment.vst3" "$R/AU/Torment.component" "$R/Standalone/Torment.app"; do
-  [ -d "$b" ] || { echo "::error::$b is missing: build Torment_VST3, Torment_AU and Torment_Standalone first"; exit 1; }
+for b in "$R/VST3/Torment.vst3" "$R/AU/Torment.component"; do
+  [ -d "$b" ] || { echo "::error::$b is missing: build Torment_VST3 and Torment_AU first"; exit 1; }
 done
 rm -rf build-installer && mkdir -p "$B/pkgs" "$B/resources"
 sed "s/@VERSION@/$VER/g" installer/mac/resources/welcome.html > "$B/resources/welcome.html"
@@ -70,10 +70,6 @@ mkdir -p "$root/Library/Audio/Plug-Ins/VST3" "$root/Library/Audio/Plug-Ins/Compo
 cp -R "$R/VST3/Torment.vst3" "$root/Library/Audio/Plug-Ins/VST3/"
 cp -R "$R/AU/Torment.component" "$root/Library/Audio/Plug-Ins/Components/"
 add_component plugins "Torment plug-ins" "Torment $VER as VST3 and Audio Unit, universal (Apple Silicon and Intel)." "$root" yes
-
-root="$B/root-app"; mkdir -p "$root/$APPDIR"
-cp -R "$R/Standalone/Torment.app" "$root/$APPDIR/"
-add_component app "Torment standalone app" "Torment as its own app, no DAW needed." "$root"
 
 root="$B/root-guides"; mkdir -p "$root/$APPDIR/Guides"
 cp controls.txt "$root/$APPDIR/Guides/Torment - controls.txt"
