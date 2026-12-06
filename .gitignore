@@ -1,2 +1,6 @@
 build/
 *.wav
+build-installer/
+build-sign/
+*.pkg
+notary.json
