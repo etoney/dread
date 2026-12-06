@@ -47,6 +47,11 @@ jobs:
           cd /tmp/shot && git init -q -b screenshots && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "GUI snapshot for ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
+      - name: Drone type DSP test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake --build build --config Release --target torment_drone_types_test
+          "$(find build -type f -name torment_drone_types_test -perm -u+x | head -1)"
       - name: Check universal + ad-hoc sign (macOS)
         if: runner.os == 'macOS'
         shell: bash

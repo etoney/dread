@@ -15,7 +15,7 @@ Tip: double-click a value readout under a knob to type an exact number
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      Loads one of the 23 factory sounds, or one of your own saved presets
+      Loads one of the 42 factory sounds, or one of your own saved presets
       (listed under USER PRESETS). Each preset resets every knob to its
       default first, then applies its own settings.
 
@@ -25,6 +25,14 @@ HEADER
       Rusty Chains       Dungeon            Twisted Strings   Funeral Bells
       Hell's Bells       Church Bells (Clean) Satanic Strings Ghost Piano
       Demented Organ     Heartbeat          Panic Attack
+
+      DRONE TYPES (one per drone type, then three combinations):
+      Grave Pressure     Rusted Cello       Choir of the Damned
+      Ritual Chamber     Locusts            Ghost Ship        Dread Pulse
+      The Abyss          Endless Descent    Bone Flute Lament Dead Radio
+      Throat of Hell     Dying Machine      Glass Specter     Void Breath
+      Wraith Wail        Black Mass         Possession Ritual
+      Swarm in the Walls
 
       "Init (Clean)" is the blank starting point: one plain drone and every
       effect turned off (no TORMENT, Crush, ring mod, distortion, gate,
@@ -87,12 +95,70 @@ HEADER
 -------------------------------------------------------------------------------
 ROW 1: SOUND SOURCES
 -------------------------------------------------------------------------------
-DRONE: the low, dark synth bed
+DRONE: the bed every Torment sound is built on
+  TYPE MENU ... Picks the engine behind the drone (17 types, all synthesized,
+                no samples). The < and > buttons step through them so you can
+                audition while holding a chord. Classic Saws is the original
+                Torment drone: older projects and presets open on it and sound
+                exactly as before.
+
+                THE ORIGINAL
+                  Classic Saws ......... 5 detuned, drifting saws (the original)
+                DEEP & HEAVY
+                  Grave Pressure ....... near-infrasonic beating sines an octave
+                                         down, a rumbling floor, slow pressure
+                                         swells you feel more than hear
+                  Dread Pulse .......... a throbbing sub an octave down; every
+                                         throb drops in pitch, unevenly, like a
+                                         failing heart-machine
+                  Hull Groan ........... a steel hull under pressure: plate
+                                         tones bending and groaning, rivets
+                                         creaking
+                METAL & MACHINE
+                  Bowed Rust ........... a bow catching and slipping on a rusted
+                                         string, grinding rust grains under it
+                  Dying Machine ........ an FM motor with a wandering gear ratio,
+                                         lurching, sagging and stalling
+                  Ritual Hum ........... a harmonic mains hum on warped tape,
+                                         throbbing like a slow chant, with hiss
+                                         and dropouts
+                VOICES & SPIRITS
+                  Choir of the Damned .. a low male choir moaning and sagging
+                                         out of pitch through dark vowels
+                  Throat of Hell ....... a vocal-fry demon growl an octave down
+                                         with huge, low formants
+                  Wraith Wail .......... two theremin-like ghosts sliding
+                                         between mournful intervals
+                  Void Breath .......... something enormous breathing in the
+                                         dark: pitched breath, in and out
+                  Bone Flute ........... a breathy hollow pipe that wavers,
+                                         chokes and overblows
+                DISSONANCE
+                  Abyss Cluster ........ seven voices piled on minor seconds and
+                                         a tritone, sour and beating
+                  Endless Descent ...... a Shepard tone that falls forever and
+                                         never arrives
+                  Glass Specter ........ a phantom glass harmonica an octave up,
+                                         shimmering against itself
+                SWARMS & STATIC
+                  Locust Swarm ......... ten buzzing insects circling and diving
+                                         past, with chittering static
+                  Dead Radio ........... shortwave static, a whistle sweeping the
+                                         dial, a fading carrier and ghost voices
+                                         muttering through the noise
+
   LEVEL ....... Volume of the drone.
-  DETUNE ...... Spreads its 5 oscillators out of tune with each other.
-                Low = thick. High = sour and queasy.
-  FOLD ........ Wavefolding. Adds harsh, buzzy overtones.
+  TWIST ....... Classic Saws: spreads its 5 oscillators out of tune (low =
+                thick, high = sour and queasy). Every other type: makes that
+                type more wrong in its own way: faster beating, wider
+                sagging and moaning, a faster fall (Endless Descent), more
+                insects diving (Locust Swarm), the choir's fifth turning into
+                a tritone, more stalls and dropouts, and so on.
+  FOLD ........ Wavefolding. Adds harsh, buzzy overtones. On the new types it
+                starts gentle and folds hard near the top.
   SUB ......... Adds a pure tone one octave below, for rumble.
+  TORMENT (macro) also pushes every drone type further: more drift, more
+  instability, faster movement.
 
 BROKEN PIANO: a modelled acoustic piano (felt hammers, 2-3 strings per key,
               soundboard) that's falling apart
@@ -264,6 +330,11 @@ KEYBOARD
 QUICK RECIPES
 -------------------------------------------------------------------------------
   Instant horror bed .... Start from "Init: Unease", raise TORMENT, add METAL.
+  Build on a drone ...... Pick a DRONE TYPE first (hold a low note and click
+                          > to audition them all), set TWIST, then stack
+                          other sources on top. "Black Mass" = choir +
+                          cursed bells + organ; "Possession Ritual" = ritual
+                          hum + demon whispers.
   Haunted piano ......... "Broken Piano" preset, raise BREAK, add a little
                           DEMON WHISPERS.
   Chase-scene pulse ..... "Asylum Pulse" preset, raise CRUSH, set

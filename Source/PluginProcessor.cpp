@@ -91,6 +91,26 @@ const std::vector<Preset>& presets()
                             { "heartLevel", 1.0f }, { "heartRate", 88.0f }, { "heartPanic", 0.85f }, { "dread", 0.6f },
                             { "torment", 0.25f }, { "attack", 0.01f }, { "sustain", 1.0f }, { "release", 1.5f },
                             { "cutoff", 4000.0f }, { "envAmount", 0.0f }, { "wobble", 0.35f }, { "reverbMix", 0.35f } } },
+        // ---- DRONE TYPES (1.14.0): one preset per drone type, then three combos
+        { "Grave Pressure", { { "droneType", 1.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneLevel", 0.9f }, { "droneDetune", 0.4f }, { "droneFold", 0.1f }, { "droneSub", 0.45f }, { "airLevel", 0.08f }, { "dread", 0.3f }, { "cutoff", 2500.0f }, { "attack", 2.0f }, { "release", 5.0f }, { "wobble", 0.1f }, { "reverbMix", 0.35f }, { "reverbSize", 0.9f }, { "delayMix", 0.0f }, { "outputDb", -3.2f } } },
+        { "Rusted Cello", { { "droneType", 4.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.45f }, { "droneFold", 0.2f }, { "droneSub", 0.2f }, { "dread", 0.3f }, { "cutoff", 7000.0f }, { "attack", 0.4f }, { "release", 3.0f }, { "wobble", 0.1f }, { "reverbMix", 0.45f }, { "reverbSize", 0.8f } } },
+        { "Choir of the Damned", { { "droneType", 7.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.55f }, { "droneFold", 0.1f }, { "droneSub", 0.3f }, { "airLevel", 0.1f }, { "dread", 0.35f }, { "cutoff", 6000.0f }, { "attack", 1.5f }, { "release", 6.0f }, { "reverbMix", 0.6f }, { "reverbSize", 1.0f }, { "delayMix", 0.1f } } },
+        { "Ritual Chamber", { { "droneType", 6.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.5f }, { "droneFold", 0.3f }, { "droneSub", 0.35f }, { "airLevel", 0.15f }, { "metalLevel", 0.1f }, { "dread", 0.3f }, { "cutoff", 4000.0f }, { "attack", 1.0f }, { "release", 4.0f }, { "reverbMix", 0.5f }, { "reverbSize", 0.85f }, { "outputDb", -3.3f } } },
+        { "Locusts", { { "droneType", 15.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.5f }, { "droneFold", 0.25f }, { "droneSub", 0.0f }, { "airLevel", 0.2f }, { "dread", 0.4f }, { "cutoff", 9000.0f }, { "attack", 1.0f }, { "release", 3.0f }, { "reverbMix", 0.4f }, { "reverbSize", 0.7f } } },
+        { "Ghost Ship", { { "droneType", 3.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.5f }, { "droneSub", 0.4f }, { "metalLevel", 0.2f }, { "airLevel", 0.3f }, { "airMotion", 0.3f }, { "dread", 0.4f }, { "cutoff", 3500.0f }, { "attack", 1.5f }, { "release", 6.0f }, { "reverbMix", 0.6f }, { "reverbSize", 1.0f }, { "outputDb", -4.5f } } },
+        { "Dread Pulse", { { "droneType", 2.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.3f }, { "droneFold", 0.35f }, { "droneSub", 0.3f }, { "torment", 0.25f }, { "dread", 0.25f }, { "cutoff", 2000.0f }, { "attack", 0.3f }, { "release", 3.0f }, { "reverbMix", 0.3f }, { "reverbSize", 0.7f }, { "outputDb", -3.9f } } },
+        { "The Abyss", { { "droneType", 12.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.6f }, { "droneFold", 0.15f }, { "droneSub", 0.4f }, { "dread", 0.5f }, { "cutoff", 3000.0f }, { "attack", 2.0f }, { "release", 6.0f }, { "wobble", 0.2f }, { "reverbMix", 0.55f }, { "reverbSize", 0.95f }, { "outputDb", -9.4f } } },
+        { "Endless Descent", { { "droneType", 13.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.35f }, { "droneFold", 0.1f }, { "droneSub", 0.2f }, { "dread", 0.2f }, { "cutoff", 9000.0f }, { "attack", 1.5f }, { "release", 5.0f }, { "reverbMix", 0.55f }, { "reverbSize", 0.95f }, { "delayMix", 0.15f } } },
+        { "Bone Flute Lament", { { "droneType", 11.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.45f }, { "droneFold", 0.05f }, { "droneSub", 0.0f }, { "airLevel", 0.1f }, { "dread", 0.3f }, { "cutoff", 9000.0f }, { "attack", 0.6f }, { "release", 4.0f }, { "reverbMix", 0.6f }, { "reverbSize", 0.95f }, { "delayMix", 0.2f } } },
+        { "Dead Radio", { { "droneType", 16.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.5f }, { "droneFold", 0.3f }, { "droneSub", 0.1f }, { "dread", 0.3f }, { "cutoff", 8000.0f }, { "attack", 0.5f }, { "release", 3.0f }, { "wobble", 0.2f }, { "reverbMix", 0.3f }, { "reverbSize", 0.6f } } },
+        { "Throat of Hell", { { "droneType", 8.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.6f }, { "droneFold", 0.3f }, { "droneSub", 0.35f }, { "dread", 0.4f }, { "torment", 0.3f }, { "cutoff", 5000.0f }, { "attack", 0.8f }, { "release", 4.0f }, { "reverbMix", 0.45f }, { "reverbSize", 0.9f } } },
+        { "Dying Machine", { { "droneType", 5.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.55f }, { "droneFold", 0.25f }, { "droneSub", 0.3f }, { "metalLevel", 0.2f }, { "dread", 0.35f }, { "cutoff", 5000.0f }, { "attack", 1.0f }, { "release", 4.0f }, { "ringMix", 0.1f }, { "ringFreq", 31.0f }, { "reverbMix", 0.4f }, { "reverbSize", 0.8f }, { "outputDb", -3.9f } } },
+        { "Glass Specter", { { "droneType", 14.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.35f }, { "droneFold", 0.0f }, { "droneSub", 0.0f }, { "dread", 0.25f }, { "cutoff", 14000.0f }, { "attack", 2.0f }, { "release", 6.0f }, { "reverbMix", 0.6f }, { "reverbSize", 1.0f }, { "delayMix", 0.25f } } },
+        { "Void Breath", { { "droneType", 10.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.3f }, { "droneFold", 0.1f }, { "droneSub", 0.35f }, { "dread", 0.3f }, { "cutoff", 6000.0f }, { "attack", 1.0f }, { "release", 5.0f }, { "reverbMix", 0.55f }, { "reverbSize", 1.0f } } },
+        { "Wraith Wail", { { "droneType", 9.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.5f }, { "droneFold", 0.05f }, { "droneSub", 0.1f }, { "dread", 0.3f }, { "cutoff", 9000.0f }, { "attack", 1.2f }, { "release", 5.0f }, { "reverbMix", 0.6f }, { "reverbSize", 1.0f }, { "delayMix", 0.3f }, { "outputDb", -4.0f } } },
+        { "Black Mass", { { "droneType", 7.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.7f }, { "droneSub", 0.5f }, { "bellLevel", 0.5f }, { "bellSinister", 0.75f }, { "organLevel", 0.25f }, { "organDement", 0.6f }, { "dread", 0.5f }, { "cutoff", 5000.0f }, { "attack", 1.5f }, { "release", 8.0f }, { "reverbMix", 0.65f }, { "reverbSize", 1.0f }, { "outputDb", -8.7f } } },
+        { "Possession Ritual", { { "droneType", 6.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.65f }, { "droneFold", 0.35f }, { "droneSub", 0.4f }, { "whisperLevel", 0.55f }, { "whisperDemon", 0.85f }, { "airMotion", 0.5f }, { "dread", 0.55f }, { "torment", 0.2f }, { "cutoff", 5000.0f }, { "attack", 1.0f }, { "release", 5.0f }, { "reverbMix", 0.55f }, { "reverbSize", 0.95f }, { "delayMix", 0.15f }, { "outputDb", -10.9f } } },
+        { "Swarm in the Walls", { { "droneType", 15.0f }, { "metalLevel", 0.0f }, { "airLevel", 0.0f }, { "envAmount", 0.0f }, { "sustain", 1.0f }, { "droneDetune", 0.75f }, { "droneFold", 0.3f }, { "droneSub", 0.2f }, { "chainLevel", 0.3f }, { "chainRattle", 0.6f }, { "chainRust", 0.8f }, { "dread", 0.6f }, { "cutoff", 6000.0f }, { "attack", 2.0f }, { "release", 4.0f }, { "wobble", 0.25f }, { "reverbMix", 0.45f }, { "reverbSize", 0.85f }, { "outputDb", -8.2f } } },
     };
     return p;
 }
@@ -129,7 +149,7 @@ APVTS::ParameterLayout TormentProcessor::createLayout()
     };
 
     add ("droneLevel", "Drone Level", 0, 1, 0.8f);
-    add ("droneDetune", "Drone Detune", 0, 1, 0.35f);
+    add ("droneDetune", "Drone Twist", 0, 1, 0.35f);   // Classic: detune. Other drone types: their own "more wrong" control
     add ("droneFold", "Drone Fold", 0, 1, 0.2f);
     add ("droneSub", "Drone Sub", 0, 1, 0.3f);
     add ("metalLevel", "Metal Level", 0, 1, 0.4f);
@@ -196,6 +216,12 @@ APVTS::ParameterLayout TormentProcessor::createLayout()
                                                          StringArray { "Slam", "Shriek Stabs", "Sub Boom", "Metal Crash" }, 0));
     ps.push_back (std::make_unique<AudioParameterBool> (ParameterID { "stingZone", 1 }, "Sting Zone (C6+)", true));
     add ("outputDb", "Output", -36, 6, -6, -1, "dB");
+    // appended last (1.14.0) so old sessions/presets load with the default = Classic Saws, the original drone
+    {
+        StringArray names;
+        for (int t = 0; t < dread::kNumDroneTypes; ++t) names.add (dread::droneTypeName (t));
+        ps.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "droneType", 1 }, "Drone Type", names, 0));
+    }
 
     return { ps.begin(), ps.end() };
 }
@@ -226,6 +252,7 @@ void TormentProcessor::pullParams()
 {
     auto& p = engine.params;
     p.droneLevel = get ("droneLevel"); p.droneDetune = get ("droneDetune"); p.droneFold = get ("droneFold"); p.droneSub = get ("droneSub");
+    p.droneType = (int) get ("droneType");
     p.metalLevel = get ("metalLevel"); p.metalResonance = get ("metalResonance"); p.metalTone = get ("metalTone");
     p.airLevel = get ("airLevel"); p.airMotion = get ("airMotion");
     p.pianoLevel = get ("pianoLevel"); p.pianoBreak = get ("pianoBreak");

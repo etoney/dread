@@ -152,6 +152,11 @@ struct ADSR
     }
 };
 
+} // namespace dread
+#include "DroneTypes.h"
+namespace dread
+{
+
 //==============================================================================
 struct Params
 {
@@ -189,6 +194,8 @@ struct Params
     float heartLevel = 0.0f, heartRate = 70.0f, heartPanic = 0.2f;
     // Ghost Piano (the original additive piano)
     float ghostLevel = 0.0f, ghostBreak = 0.5f;
+    // DRONE TYPE selector (0 = Classic Saws, the original drone; see DroneTypes.h)
+    int droneType = 0;
 };
 
 // Per-key seed: the same key always makes the same "random" choices, so playback is repeatable.
@@ -972,13 +979,14 @@ public:
         piano.prepare (sr); ghost.prepare (sr); whisper.prepare (sr, seed ^ 0x51ED27u); bells.prepare (sr);
         chains.prepare (sr, seed ^ 0xC4A1u);
         strings.prepare (sr, seed ^ 0x5F0Du);
-        organ.prepare (sr); heart.prepare (sr);
+        organ.prepare (sr); heart.prepare (sr); droneBank.prepare (sr);
     }
 
     void start (int n, float velocity, const Params& p)
     {
         note = n; vel = velocity; baseFreq = mtof ((float) n);
         rng = Rng (keySeed (n, 1u));                       // same key -> same "random" behaviour
+        droneBank.start (keySeed (n, 8u), ! amp.active());
         if (! amp.active())
         {
             filtL.reset(); filtR.reset(); combA.clear(); combB.clear();
@@ -1014,6 +1022,8 @@ public:
         static constexpr float pans[5]   = { 0.5f, 0.15f, 0.85f, 0.35f, 0.65f };
         const float detuneC = p.droneDetune * 45.0f;
         const float foldAmt = 1.0f + p.droneFold * 5.0f;
+        const float typeFold = 0.55f + p.droneFold * p.droneFold * 4.5f;                 // drone types: gentle at 0, folding hard at max
+        const float typeFoldMk = 1.0f / std::sin (std::min (1.0f, typeFold * 0.6f) * 0.5f * kPi);
         const float combFb  = clampf (0.86f + p.metalResonance * 0.135f, 0.0f, 0.997f);
         combDampA.setCutoff (800.0f + p.metalTone * 9000.0f, sr);
         combDampB.setCutoff (600.0f + p.metalTone * 7000.0f, sr);
@@ -1045,7 +1055,17 @@ public:
 
                 // --- Drone
                 float dl = 0, dr = 0;
-                for (int k = 0; k < 5; ++k)
+                if (p.droneType > 0)
+                {
+                    // one of the 16 DRONE TYPE engines; Fold = wavefolding grit on its output
+                    if (p.droneLevel > 0.0001f)
+                    {
+                        droneBank.tick (p.droneType, baseFreq * centsToRatio (pd), p.droneDetune, p.dread, dl, dr);
+                        dl = std::sin (dl * typeFold * 0.5f * kPi) * typeFoldMk;
+                        dr = std::sin (dr * typeFold * 0.5f * kPi) * typeFoldMk;
+                    }
+                }
+                else for (int k = 0; k < 5; ++k)
                 {
                     const float c  = spread[k] * detuneC + drift[k].tick (rng) * driftCents + pd;
                     const float f  = baseFreq * centsToRatio (c);
@@ -1055,7 +1075,8 @@ public:
                 }
                 subPhase += baseFreq * 0.5f * centsToRatio (pd) / sr; if (subPhase >= 1.0f) subPhase -= 1.0f;
                 const float sub = std::sin (kTwoPi * subPhase) * (p.droneSub + subAmt);
-                dl = dl * 0.3f + sub; dr = dr * 0.3f + sub;
+                if (p.droneType > 0) { dl = dl * 0.6f + sub; dr = dr * 0.6f + sub; }
+                else                 { dl = dl * 0.3f + sub; dr = dr * 0.3f + sub; }
 
                 // --- Metal (noise-bowed comb pair, inharmonic ratio)
                 const float bowNoise = rng.bi() * (0.6f + 0.4f * std::abs (drift[0].from));
@@ -1107,7 +1128,7 @@ private:
     SVF filtL, filtR, windL, windR;
     ADSR amp, fenv;
     PianoLayer piano; WhisperLayer whisper; BellsLayer bells; ChainLayer chains; StringsLayer strings;
-    OrganLayer organ; HeartbeatLayer heart; GhostPianoLayer ghost;
+    OrganLayer organ; HeartbeatLayer heart; GhostPianoLayer ghost; DroneBank droneBank;
 };
 
 //==============================================================================

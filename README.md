@@ -5,7 +5,7 @@ An original synth for horror and thriller sound design (VST3 / AU, built with JU
 ## Sound engine
 | Layer | What it is |
 |---|---|
-| **Drone** | 5 detuned band-limited saws with independent random pitch drift, a wavefolder (Fold) and a sub sine |
+| **Drone** | The bed everything is built on. **Drone Type** picks one of 17 synthesized engines (`Source/DroneTypes.h`): Classic Saws (the original: 5 detuned band-limited saws with random pitch drift), Grave Pressure, Dread Pulse, Hull Groan, Bowed Rust, Dying Machine, Ritual Hum, Choir of the Damned, Throat of Hell, Wraith Wail, Void Breath, Bone Flute, Abyss Cluster, Endless Descent, Glass Specter, Locust Swarm, Dead Radio. *Twist* (Classic: detune) makes each type more wrong in its own way; *Fold* = wavefolder; *Sub* = sub sine. `droneType` was appended last and defaults to Classic, so pre-1.14 sessions sound identical |
 | **Metal** | Noise-bowed comb resonator pair at an inharmonic ratio (2.756×): bowed cymbals, scraped rails |
 | **Air** | Noise through two drifting formant filters: breathy, whisper-like movement |
 | **Broken Piano** | Physical-model piano with stretched partials on detuned string pairs. *Break* knocks keys out of tune (the same key is always wrong the same way), kills some keys and partials, and adds string rattle |
@@ -26,7 +26,7 @@ An original synth for horror and thriller sound design (VST3 / AU, built with JU
 
 **FX chain:** Ring mod → Crush → Distortion (Tube, Tape, Fuzz, Wavefold, Bitcrush, Blown Speaker, with Drive / Tone / Mix) → 16-step tempo-synced Gate → Wobble (tape warble) → Ping-pong delay → 8-line FDN reverb (up to ~13 s tails) → Output.
 
-23 factory presets: Init (Clean), Unease, Basement Hum, Bowed Morgue, Whispers Behind You, Heartbeat Gate, Asylum Pulse, Total Dread, Shock Stabs, Broken Piano, Demonic Whispers, Haunted Parlor, Rusty Chains, Dungeon, Twisted Strings, Funeral Bells, Hell's Bells, Church Bells (Clean), Satanic Strings, Ghost Piano, Demented Organ, Heartbeat, Panic Attack.
+42 factory presets: Init (Clean), Unease, Basement Hum, Bowed Morgue, Whispers Behind You, Heartbeat Gate, Asylum Pulse, Total Dread, Shock Stabs, Broken Piano, Demonic Whispers, Haunted Parlor, Rusty Chains, Dungeon, Twisted Strings, Funeral Bells, Hell's Bells, Church Bells (Clean), Satanic Strings, Ghost Piano, Demented Organ, Heartbeat, Panic Attack, plus 19 under DRONE TYPES: Grave Pressure, Rusted Cello, Choir of the Damned, Ritual Chamber, Locusts, Ghost Ship, Dread Pulse, The Abyss, Endless Descent, Bone Flute Lament, Dead Radio, Throat of Hell, Dying Machine, Glass Specter, Void Breath, Wraith Wail, Black Mass, Possession Ritual, Swarm in the Walls.
 
 ## Installer (macOS)
 Torment has its own installer, separate from the Castle Danger Mix System installer. CI builds
@@ -64,6 +64,7 @@ On macOS, unsigned builds may need: `xattr -dr com.apple.quarantine ~/Library/Au
 
 ## Offline DSP test
 `Source/DreadEngine.h` doesn't depend on JUCE. Run `cmake --build build --target torment_render && ./build/torment_render demo.wav` to render a 20-second demo.
+`torment_drone_types_test [outdir]` checks every drone type (finite and stable at extreme settings, 44.1/96 kHz, low and high notes, loudness within 4 dB of Classic) and can write one wav per type. `TormentPresetDemo <outdir>` renders every DRONE TYPES preset through the real plugin.
 
 ## Update checker
 
