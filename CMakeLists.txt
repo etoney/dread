@@ -20,7 +20,7 @@ juce_add_plugin(Torment
     BUNDLE_ID com.castledanger.torment
     PLUGIN_MANUFACTURER_CODE Cdgr
     PLUGIN_CODE Trm1
-    FORMATS VST3 AU Standalone
+    FORMATS VST3 AU
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE

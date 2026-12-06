@@ -8,7 +8,7 @@ xattr -w com.apple.quarantine "0081;00000000;Safari;" "$PKG"
 sudo installer -pkg "$PKG" -target / -verboseR
 A="/Applications/Castle Danger Music Company"
 fail=0
-for b in /Library/Audio/Plug-Ins/VST3/Torment.vst3 /Library/Audio/Plug-Ins/Components/Torment.component "$A/Torment.app"; do
+for b in /Library/Audio/Plug-Ins/VST3/Torment.vst3 /Library/Audio/Plug-Ins/Components/Torment.component; do
   [ -d "$b" ] || { echo "::error::$b missing"; fail=1; continue; }
   echo "$(basename "$b"): $(lipo -archs "$b/Contents/MacOS/Torment")"
   if xattr -lr "$b" | grep -q quarantine; then echo "::error::$b still quarantined"; fail=1; fi

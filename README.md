@@ -1,6 +1,6 @@
 # Torment — horror texture designer
 
-An original synth for horror and thriller sound design (VST3 / AU / Standalone, built with JUCE): layered sources, one-knob "make it worse" macros, a rhythmic gate, and a jumpscare zone. It uses no samples. Every sound is synthesized.
+An original synth for horror and thriller sound design (VST3 / AU, built with JUCE): layered sources, one-knob "make it worse" macros, a rhythmic gate, and a jumpscare zone. It uses no samples. Every sound is synthesized.
 
 ## Sound engine
 | Layer | What it is |
@@ -34,17 +34,25 @@ Torment has its own installer, separate from the Castle Danger Mix System instal
 next to the zip on the `downloads-macos` branch. To build it yourself after a Release build: `bash installer/mac/build.sh`.
 
 What it installs: `Torment.vst3` to `/Library/Audio/Plug-Ins/VST3`, `Torment.component` to `/Library/Audio/Plug-Ins/Components`,
-and the standalone app plus guides to `/Applications/Castle Danger Music Company` (the app can be left out). It clears the
+and the guides to `/Applications/Castle Danger Music Company/Guides`. There is no standalone app. It clears the
 quarantine flag, resets the Audio Unit cache, and moves a hand-installed copy in `~/Library/Audio/Plug-Ins` aside so the DAW
 doesn't see two. It is unsigned until the Apple Developer ID secrets (the same ones the Mix System installer uses) are added
 to this repo, so the first open needs **System Settings > Privacy & Security > Open Anyway**.
+
+## Installer (Windows)
+CI also builds an unsigned `Torment-v<version>-Windows-installer.exe` (Inno Setup, script in `installer/windows/`) on every
+push to `main`, installs and uninstalls it on the Windows runner to check it, and publishes it next to the zip on the
+`downloads-windows` branch. It puts `Torment.vst3` in `C:\Program Files\Common Files\VST3` (replacing an older copy there)
+and the guides in `C:\Program Files\Castle Danger Music Company\Guides`, with an uninstaller under Settings > Apps.
+It isn't code-signed, so SmartScreen asks for **More info > Run anyway** the first time.
+To build it yourself after a Release build on Windows: `pwsh installer/windows/build.ps1` (needs Inno Setup 6).
 
 ## Building
 Requirements: CMake 3.22+, Git, and a C++17 compiler (Xcode on macOS, Visual Studio 2022 on Windows). JUCE is downloaded automatically.
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Torment_VST3 Torment_Standalone   # add Torment_AU on macOS
+cmake --build build --config Release --target Torment_VST3   # add Torment_AU on macOS
 ```
 The output goes to `build/Torment_artefacts/Release/`. Copy `Torment.vst3` to:
 - macOS: `~/Library/Audio/Plug-Ins/VST3/` (and `Torment.component` to `~/Library/Audio/Plug-Ins/Components/`)
