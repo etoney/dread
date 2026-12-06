@@ -398,7 +398,7 @@ TormentEditor::TormentEditor (TormentProcessor& p)
     setOpaque (true);
 
     auto sec = [&] (const juce::String& title, std::vector<Knob*> ks) { sections.push_back ({ title, std::move (ks), {} }); };
-    sec ("DRONE",  { makeKnob ("droneLevel", "Level"), makeKnob ("droneDetune", "Detune"), makeKnob ("droneFold", "Fold"), makeKnob ("droneSub", "Sub") });
+    sec ("DRONE",  { makeKnob ("droneLevel", "Level"), makeKnob ("droneDetune", "Twist"), makeKnob ("droneFold", "Fold"), makeKnob ("droneSub", "Sub") });
     sec ("METAL",  { makeKnob ("metalLevel", "Level"), makeKnob ("metalResonance", "Bow"), makeKnob ("metalTone", "Tone") });
     sec ("AIR",    { makeKnob ("airLevel", "Level"), makeKnob ("airMotion", "Motion") });
     sec ("MACROS", { makeKnob ("dread", "TORMENT", true), makeKnob ("torment", "CRUSH", true) });
@@ -441,6 +441,25 @@ TormentEditor::TormentEditor (TormentProcessor& p)
     delayTimeBox.addItemList ({ "1/4", "1/8.", "1/8", "1/16" }, 1);
     distTypeBox.addItemList ({ "Tube", "Tape", "Fuzz", "Wavefold", "Bitcrush", "Blown Speaker" }, 1);
     stingTypeBox.addItemList ({ "Slam", "Shriek Stabs", "Sub Boom", "Metal Crash" }, 1);
+    // DRONE TYPE selector, grouped by character (item order = parameter order, so the headings don't shift indices)
+    {
+        struct G { const char* heading; int first, last; };
+        static constexpr G groups[] = { { "THE ORIGINAL", 0, 0 }, { "DEEP & HEAVY", 1, 3 }, { "METAL & MACHINE", 4, 6 },
+                                        { "VOICES & SPIRITS", 7, 11 }, { "DISSONANCE", 12, 14 }, { "SWARMS & STATIC", 15, 16 } };
+        for (const auto& gr : groups)
+        {
+            droneTypeBox.addSectionHeading (gr.heading);
+            for (int t = gr.first; t <= gr.last; ++t) droneTypeBox.addItem (dread::droneTypeName (t), t + 1);
+        }
+    }
+    droneTypeBox.setTooltip ("DRONE TYPE: the engine behind the drone. Classic Saws is the original Torment drone");
+    addAndMakeVisible (droneTypeBox);
+    droneTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "droneType", droneTypeBox);
+    for (auto* b : { &dronePrev, &droneNext }) { b->setName ("droneStep"); addAndMakeVisible (*b); }
+    dronePrev.onClick = [this] { stepDroneType (-1); };
+    droneNext.onClick = [this] { stepDroneType (+1); };
+    dronePrev.setTooltip ("Previous drone type"); droneNext.setTooltip ("Next drone type");
+
     addAndMakeVisible (gateRateBox); addAndMakeVisible (delayTimeBox); addAndMakeVisible (distTypeBox); addAndMakeVisible (stingTypeBox);
     stingTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "stingType", stingTypeBox);
     gateRateAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "gateRate", gateRateBox);
@@ -481,7 +500,11 @@ void TormentEditor::rebuildPresetMenu()
     presetBox.clear (juce::dontSendNotification);
     const int f = proc.getNumFactoryPresets();
     presetBox.addSectionHeading ("FACTORY PRESETS");
-    for (int i = 0; i < f; ++i) presetBox.addItem (proc.getProgramName (i), i + 1);
+    for (int i = 0; i < f; ++i)
+    {
+        if (proc.getProgramName (i) == "Grave Pressure") { presetBox.addSeparator(); presetBox.addSectionHeading ("DRONE TYPES"); }
+        presetBox.addItem (proc.getProgramName (i), i + 1);
+    }
     const auto user = proc.getUserPresetNames();
     presetBox.addSeparator();
     presetBox.addSectionHeading ("USER PRESETS");
@@ -494,6 +517,18 @@ void TormentEditor::rebuildPresetMenu()
     presetBox.addItem ("Show presets folder", kShowFolderId);
     lastPresetId = proc.getCurrentProgram() + 1;
     presetBox.setSelectedId (lastPresetId, juce::dontSendNotification);
+}
+
+void TormentEditor::stepDroneType (int delta)
+{
+    if (auto* p = proc.apvts.getParameter ("droneType"))
+    {
+        const int cur = (int) proc.apvts.getRawParameterValue ("droneType")->load();
+        const int next = (cur + delta + dread::kNumDroneTypes) % dread::kNumDroneTypes;
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 ((float) next));
+        p->endChangeGesture();
+    }
 }
 
 void TormentEditor::presetMenuChanged()
@@ -718,6 +753,10 @@ void TormentEditor::resized()
     auto ds = sections[11].bounds;
     distTypeBox.setBounds (ds.getRight() - 120, ds.getY() + 6, 108, 20);
     stingTypeBox.setBounds (st.getRight() - 122, st.getY() + 6, 110, 20);
+    auto dn = sections[0].bounds;
+    droneNext.setBounds (dn.getRight() - 32, dn.getY() + 6, 20, 20);
+    dronePrev.setBounds (dn.getRight() - 54, dn.getY() + 6, 20, 20);
+    droneTypeBox.setBounds (dn.getRight() - 58 - 156, dn.getY() + 6, 156, 20);
 
     buildBackdrop();
 }

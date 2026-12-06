@@ -62,8 +62,10 @@ private:
     std::unique_ptr<juce::AlertWindow> dialog;
     int lastPresetId = 1;
     static constexpr int kShowFolderId = 9001, kDeleteId = 9002, kRefreshId = 9003;
-    juce::ComboBox presetBox, gateRateBox, delayTimeBox, distTypeBox, stingTypeBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> gateRateAtt, delayTimeAtt, distTypeAtt, stingTypeAtt;
+    juce::ComboBox presetBox, gateRateBox, delayTimeBox, distTypeBox, stingTypeBox, droneTypeBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> gateRateAtt, delayTimeAtt, distTypeAtt, stingTypeAtt, droneTypeAtt;
+    juce::TextButton dronePrev { "<" }, droneNext { ">" };   // step through the drone types
+    void stepDroneType (int delta);
     std::array<juce::ToggleButton, 16> steps;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 16> stepAtts;
     juce::ToggleButton stingZone { "Sting zone C6+" };

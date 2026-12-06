@@ -81,6 +81,47 @@ int main (int argc, char** argv)
             proc.setCurrentProgram (0);
         }
 
+        // ---- DRONE TYPE: old sessions (saved before droneType existed) load as Classic; every drone preset plays
+        {
+            proc.setCurrentProgram (0);
+            check (proc.apvts.getRawParameterValue ("droneType")->load() < 0.5f, "default drone type is Classic Saws");
+            auto* dt = proc.apvts.getParameter ("droneType");
+            dt->setValueNotifyingHost (dt->convertTo0to1 (7.0f));
+            auto old = proc.apvts.copyState();
+            for (int i = old.getNumChildren(); --i >= 0;)
+                if (old.getChild (i).getProperty ("id").toString() == "droneType") old.removeChild (i, nullptr);
+            juce::MemoryBlock mb;
+            if (auto xml = old.createXml()) juce::AudioProcessor::copyXmlToBinary (*xml, mb);
+            proc.setStateInformation (mb.getData(), (int) mb.getSize());
+            check (proc.apvts.getRawParameterValue ("droneType")->load() < 0.5f, "pre-1.14 session loads with Classic Saws");
+
+            int dronePresets = 0, silent = 0;
+            for (int i = 0; i < proc.getNumFactoryPresets(); ++i)
+            {
+                proc.setCurrentProgram (i);
+                if (proc.apvts.getRawParameterValue ("droneType")->load() < 0.5f) continue;
+                ++dronePresets;
+                proc.prepareToPlay (48000.0, 512);
+                juce::AudioBuffer<float> buf (2, 512); double e = 0;
+                for (int b = 0; b < 200; ++b)
+                {
+                    juce::MidiBuffer midi; if (b == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 45, (juce::uint8) 100), 0);
+                    buf.clear(); proc.processBlock (buf, midi);
+                    for (int s = 0; s < 512; ++s) e += buf.getSample (0, s) * buf.getSample (0, s);
+                }
+                if (! (e > 1e-3) || ! std::isfinite (e)) { ++silent; std::printf ("   silent/bad: %s\n", proc.getProgramName (i).toRawUTF8()); }
+            }
+            std::printf ("drone-type presets: %d\n", dronePresets);
+            check (dronePresets >= 16 && silent == 0, "every drone-type preset plays");
+            for (int i = 0; i < proc.getNumFactoryPresets(); ++i)
+                if (proc.getProgramName (i) == "Choir of the Damned") proc.setCurrentProgram (i);
+            {
+                std::unique_ptr<juce::AudioProcessorEditor> fresh (proc.createEditor());   // fresh editor: shows the preset name, no RAISE HELL banner
+                check (writePng (fresh->createComponentSnapshot (fresh->getLocalBounds(), true, 2.0f), dir.getChildFile ("gui_drone.png")), "drone type snapshot");
+            }
+            proc.setCurrentProgram (0);
+        }
+
         // ---- preset folder location (matches Possessed)
         const auto folder = TormentProcessor::getUserPresetFolder().getFullPathName();
         std::printf ("preset folder: %s\n", folder.toRawUTF8());
