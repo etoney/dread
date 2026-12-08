@@ -37,7 +37,7 @@ Compression=lzma2/max
 SolidCompression=yes
 
 [Messages]
-WelcomeLabel2=This installs {#Name} {#AppVer}, the horror texture designer, as a 64-bit VST3 plug-in.%n%nThe plug-in goes to C:\Program Files\Common Files\VST3, the guides to C:\Program Files\Castle Danger Music Company\Guides.%n%nClose your DAW (Fender Studio Pro, Ableton, etc.) before you continue, then start it again afterwards so it finds {#Name}.
+WelcomeLabel2=This installs {#Name} {#AppVer}, the horror texture designer, as a 64-bit VST3 plug-in.%n%nThe plug-in goes to C:\Program Files\Common Files\VST3, the guides to C:\Program Files\Castle Danger Music Company\Guides.%n%nClose your DAW before you continue, then start it again afterwards so it finds {#Name}.
 
 [InstallDelete]
 ; an older copy, from this installer or copied by hand from the zip, so the DAW doesn't see two versions
