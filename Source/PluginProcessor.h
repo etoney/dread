@@ -3,8 +3,7 @@
 #include "DreadEngine.h"
 #include "RaiseHell.h"
 
-class TormentProcessor : public juce::AudioProcessor,
-                         private juce::AsyncUpdater
+class TormentProcessor : public juce::AudioProcessor
 {
 public:
     TormentProcessor();
@@ -26,7 +25,7 @@ public:
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
-    void setCurrentProgram (int index) override;   // the HOST's program change (guarded, see .cpp)
+    void setCurrentProgram (int index) override;   // the HOST's program change: ignored (see .cpp)
     void loadProgram (int index);                   // our own preset menu: always loads the preset
     const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
@@ -68,8 +67,6 @@ private:
     std::array<SeqLanePtrs, 16> seqPtrs {};
     void fixMissingSeqOn (const juce::ValueTree&);   // call when a loaded session or preset has no seqOn
     int currentProgram = 0;
-    juce::uint32 stateRestoredAtMs = 0;         // when the host last restored a saved session (0 = never)
-    void handleAsyncUpdate() override;          // tells the host which preset is current
     juce::StringArray userPresets;              // sorted names, guarded by presetLock
     mutable juce::CriticalSection presetLock;
     juce::File fileForPreset (const juce::String& name) const;

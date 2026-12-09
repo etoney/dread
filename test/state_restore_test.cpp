@@ -1,6 +1,6 @@
-// Session-restore check: a saved session must come back on the preset (and the tweaks) it was saved with, even when
-// the host sends a stale program change right after restoring it (Fender Studio Pro did, which reset Torment to
-// "Unease"). Exit code 0 = pass.
+// Session-restore check: a saved session must come back on the preset (and the tweaks) it was saved with, and stay
+// there whatever program changes the host sends (Fender Studio Pro sent stale ones on reopen and on play, which
+// reset Torment to "Unease"). Exit code 0 = pass.
 #include "../Source/PluginProcessor.h"
 
 static int fails = 0;
@@ -42,12 +42,16 @@ int main()
             check (sameParams (saved, reopened), "stale host program change after restore: sound kept");
         }
     }
-    {   // a host program change long after the restore still works (host preset browser), and our own menu always does
+    {   // the host can never switch the preset (it sent stale program changes on reopen and when playback started)
         TormentProcessor fresh;
-        fresh.setCurrentProgram (1);
-        check (fresh.getCurrentProgram() == 1 && fresh.getProgramName (1) == "Unease", "host program change without a restore loads it");
         fresh.loadProgram (target);
-        check (fresh.getCurrentProgram() == target, "own preset menu loads a preset");
+        juce::MemoryBlock before; fresh.getStateInformation (before);
+        for (int stale : { 0, 1, 2 }) fresh.setCurrentProgram (stale);
+        check (fresh.getCurrentProgram() == target, "host program change at any time: preset kept");
+        TormentProcessor ref; ref.setStateInformation (before.getData(), (int) before.getSize());
+        check (sameParams (ref, fresh), "host program change at any time: sound kept");
+        fresh.loadProgram (1);
+        check (fresh.getCurrentProgram() == 1 && fresh.getProgramName (1) == "Unease", "own preset menu loads a preset");
     }
     std::printf (fails == 0 ? "ALL PASS\n" : "%d FAILED\n", fails);
     return fails == 0 ? 0 : 1;
