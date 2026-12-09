@@ -19,7 +19,7 @@ jobs:
     env:   # only whether the Apple secrets exist, not the secrets themselves
       HAVE_SIGNING: ${{ secrets.MACOS_CERT_APP_P12 != '' && secrets.MACOS_CERT_INSTALLER_P12 != '' }}
       HAVE_NOTARY: ${{ secrets.NOTARY_KEY_P8 != '' }}
-    timeout-minutes: 45
+    timeout-minutes: 75   # the Intel Mac runners can take 45+ min for build + tests + sign + notarize
     steps:
       - uses: actions/checkout@v4
       - name: Configure
