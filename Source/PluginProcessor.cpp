@@ -353,7 +353,7 @@ TormentProcessor::TormentProcessor()
         l.rev = apvts.getRawParameterValue ("seqRev" + si);
     }
     refreshUserPresets();
-    setCurrentProgram (0);   // new instances open on "Init (Clean)": one plain sound, every effect off
+    loadProgram (0);   // new instances open on "Init (Clean)": one plain sound, every effect off
 }
 
 bool TormentProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -529,9 +529,31 @@ const juce::String TormentProcessor::getProgramName (int index)
     return userPresets[index - f];
 }
 
+// The HOST's program change. Some hosts (seen in Fender Studio Pro, also reported for Cubase, Live and Bitwig) send a
+// program change right after they restore a saved session, with whatever "Program" value they remembered, which
+// wiped the restored sound and put the plugin back on an old preset ("Unease"). So a host program change that comes
+// within a few seconds of a session restore, or that asks for the preset that's already current, is ignored: the
+// saved session always wins. The host is told the real current preset instead.
 void TormentProcessor::setCurrentProgram (int index)
 {
+    if (index == currentProgram) return;
+    if (stateRestoredAtMs != 0 && juce::Time::getMillisecondCounter() - stateRestoredAtMs < 3000)
+    {
+        triggerAsyncUpdate();
+        return;
+    }
+    loadProgram (index);
+}
+
+void TormentProcessor::handleAsyncUpdate()
+{
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));
+}
+
+void TormentProcessor::loadProgram (int index)
+{
     if (! juce::isPositiveAndBelow (index, getNumPrograms())) return;
+    triggerAsyncUpdate();   // keep the host's "Program" in step, so it never remembers a stale one
     const int f = getNumFactoryPresets();
 
     if (index < f)
@@ -625,12 +647,14 @@ void TormentProcessor::setStateInformation (const void* data, int sizeInBytes)
         if (xml->hasTagName (apvts.state.getType()))
         {
             auto vt = juce::ValueTree::fromXml (*xml);
-            currentProgram = vt.getProperty ("program", 0);
+            currentProgram = juce::jlimit (0, getNumPrograms() - 1, (int) vt.getProperty ("program", 0));
             const juce::String name = vt.getProperty ("programName", "");
             if (name.isNotEmpty()) selectProgramByName (name);   // user presets may have moved in the list
             const bool hasSeqOn = vt.getChildWithProperty ("id", "seqOn").isValid();   // ask first: replaceState adds missing params to vt
             apvts.replaceState (vt);
             if (! hasSeqOn) fixMissingSeqOn ({});
+            stateRestoredAtMs = juce::jmax ((juce::uint32) 1, juce::Time::getMillisecondCounter());
+            triggerAsyncUpdate();
         }
 }
 

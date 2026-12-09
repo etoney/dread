@@ -76,3 +76,5 @@ When the plugin window opens, the plugin checks <https://castledangermusic.com/w
 **Releasing:** after a new build is downloadable on the site, raise this plugin's `version` in `wp-content/uploads/cdm/plugin-versions.json` on the site (CD Connect `write_file`). Don't raise it before the download is live, or users will be sent to the old build.
 
 To turn the check off on a machine, create an empty file named `no-update-check` in `~/Library/Application Support/Castle Danger/` (macOS) or `%APPDATA%\Castle Danger\` (Windows).
+
+**Session restore** (1.15.1): a reopened session always comes back on the preset and settings it was saved with. Some hosts send a stale program change right after restoring a session (seen in Fender Studio Pro: Torment came back on "Unease"), so `setCurrentProgram` (the host's entry point) ignores a program change within 3 s of `setStateInformation` or one for the preset that's already current; the plugin's own preset menu uses `loadProgram`, which always loads. Every preset change is also reported to the host, so its "Program" value never goes stale. `TormentStateTest` (test/state_restore_test.cpp, run in CI) checks this.

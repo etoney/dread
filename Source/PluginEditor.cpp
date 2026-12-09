@@ -563,7 +563,7 @@ void TormentEditor::presetMenuChanged()
         return;
     }
     lastPresetId = id;
-    proc.setCurrentProgram (id - 1);
+    proc.loadProgram (id - 1);
     presetBox.setItemEnabled (kDeleteId, proc.isUserPreset (id - 1));
 }
 
