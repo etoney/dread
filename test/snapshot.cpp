@@ -78,12 +78,12 @@ int main (int argc, char** argv)
             check (hb != nullptr, "RAISE HELL button exists");
             if (hb != nullptr && hb->onClick) hb->onClick();
             check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), dir.getChildFile ("gui_hell.png")), "raise hell snapshot");
-            proc.setCurrentProgram (0);
+            proc.loadProgram (0);
         }
 
         // ---- DRONE TYPE: old sessions (saved before droneType existed) load as Classic; every drone preset plays
         {
-            proc.setCurrentProgram (0);
+            proc.loadProgram (0);
             check (proc.apvts.getRawParameterValue ("droneType")->load() < 0.5f, "default drone type is Classic Saws");
             auto* dt = proc.apvts.getParameter ("droneType");
             dt->setValueNotifyingHost (dt->convertTo0to1 (7.0f));
@@ -98,7 +98,7 @@ int main (int argc, char** argv)
             int dronePresets = 0, silent = 0;
             for (int i = 0; i < proc.getNumFactoryPresets(); ++i)
             {
-                proc.setCurrentProgram (i);
+                proc.loadProgram (i);
                 if (proc.apvts.getRawParameterValue ("droneType")->load() < 0.5f) continue;
                 ++dronePresets;
                 proc.prepareToPlay (48000.0, 512);
@@ -114,12 +114,12 @@ int main (int argc, char** argv)
             std::printf ("drone-type presets: %d\n", dronePresets);
             check (dronePresets >= 16 && silent == 0, "every drone-type preset plays");
             for (int i = 0; i < proc.getNumFactoryPresets(); ++i)
-                if (proc.getProgramName (i) == "Choir of the Damned") proc.setCurrentProgram (i);
+                if (proc.getProgramName (i) == "Choir of the Damned") proc.loadProgram (i);
             {
                 std::unique_ptr<juce::AudioProcessorEditor> fresh (proc.createEditor());   // fresh editor: shows the preset name, no RAISE HELL banner
                 check (writePng (fresh->createComponentSnapshot (fresh->getLocalBounds(), true, 2.0f), dir.getChildFile ("gui_drone.png")), "drone type snapshot");
             }
-            proc.setCurrentProgram (0);
+            proc.loadProgram (0);
         }
 
         // ---- preset folder location (matches Possessed)
@@ -137,9 +137,9 @@ int main (int argc, char** argv)
         check (proc.getNumPrograms() == before + 1, "preset count +1 after save");
         check (proc.getProgramName (proc.getCurrentProgram()) == name, "saved preset becomes current");
         const int idx = proc.getCurrentProgram();
-        proc.setCurrentProgram (0);
+        proc.loadProgram (0);
         check (std::abs (proc.apvts.getRawParameterValue ("distDrive")->load()) < 0.001f, "factory preset resets drive");
-        proc.setCurrentProgram (idx);
+        proc.loadProgram (idx);
         check (std::abs (proc.apvts.getRawParameterValue ("distDrive")->load() - 0.73f) < 0.01f, "user preset restores drive");
         check (proc.deleteUserPreset (idx), "delete user preset");
         check (proc.getNumPrograms() == before && ! proc.userPresetExists (name), "preset gone after delete");

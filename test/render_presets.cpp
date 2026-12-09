@@ -16,7 +16,7 @@ int main (int argc, char** argv)
     {
         if (proc.getProgramName (i) == "Grave Pressure") started = true;
         if (! started) continue;
-        proc.setCurrentProgram (i);
+        proc.loadProgram (i);
         proc.prepareToPlay (sr, B);
         juce::AudioBuffer<float> out (2, (int) (sr * 11.0)), buf (2, B);
         const int blocks = out.getNumSamples() / B;

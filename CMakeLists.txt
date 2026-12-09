@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Must come BEFORE project(), or CMake ignores them: universal (Apple Silicon + Intel), macOS 11+
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(TORMENT VERSION 1.15.0)
+project(TORMENT VERSION 1.15.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,3 +90,9 @@ juce_add_console_app(TormentRenderAll PRODUCT_NAME "TormentRenderAll")
 target_sources(TormentRenderAll PRIVATE test/render_all.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_compile_definitions(TormentRenderAll PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 "JucePlugin_VersionString=\"${PROJECT_VERSION}\"")
 target_link_libraries(TormentRenderAll PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+
+# Session restore check: the saved preset + tweaks survive a reopen, even with a stale host program change (CI runs it)
+juce_add_console_app(TormentStateTest PRODUCT_NAME "TormentStateTest")
+target_sources(TormentStateTest PRIVATE test/state_restore_test.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_compile_definitions(TormentStateTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 "JucePlugin_VersionString=\"${PROJECT_VERSION}\"")
+target_link_libraries(TormentStateTest PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)

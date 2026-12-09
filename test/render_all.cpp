@@ -42,7 +42,7 @@ int main (int argc, char** argv)
     proc.setPlayConfigDetails (0, 2, 48000.0, 512);
     if (argc > 4 && juce::String (argv[2]) == "--gui")   // --gui <preset> <lane 0-7>: screenshot the editor
     {
-        for (int i = 0; i < proc.getNumFactoryPresets(); ++i) if (proc.getProgramName (i) == juce::String (argv[3])) proc.setCurrentProgram (i);
+        for (int i = 0; i < proc.getNumFactoryPresets(); ++i) if (proc.getProgramName (i) == juce::String (argv[3])) proc.loadProgram (i);
         proc.prepareToPlay (48000.0, 512);
         juce::AudioBuffer<float> buf (2, 512); juce::MidiBuffer midi;
         midi.addEvent (juce::MidiMessage::noteOn (1, 40, (juce::uint8) 100), 0);
@@ -62,7 +62,7 @@ int main (int argc, char** argv)
     }
     if (argc > 3 && juce::String (argv[2]) == "--nosq")   // --nosq <preset>: the preset with the sequencer switched off
     {
-        for (int i = 0; i < proc.getNumFactoryPresets(); ++i) if (proc.getProgramName (i) == juce::String (argv[3])) proc.setCurrentProgram (i);
+        for (int i = 0; i < proc.getNumFactoryPresets(); ++i) if (proc.getProgramName (i) == juce::String (argv[3])) proc.loadProgram (i);
         proc.apvts.getParameter ("seqOn")->setValueNotifyingHost (0.0f);
         renderTo (proc, dir.getChildFile (juce::String (argv[3]).replaceCharacter (' ', '_') + "_sequencer_off.wav"));
         return 0;
@@ -82,7 +82,7 @@ int main (int argc, char** argv)
     {
         if (proc.getProgramName (i) == first) started = true;
         if (! started) continue;
-        proc.setCurrentProgram (i);
+        proc.loadProgram (i);
         const auto base = juce::File::createLegalFileName (proc.getProgramName (i)).replaceCharacter (' ', '_');
         juce::MemoryBlock mb; proc.getStateInformation (mb);
         dir.getChildFile (base + ".state").replaceWithData (mb.getData(), mb.getSize());
